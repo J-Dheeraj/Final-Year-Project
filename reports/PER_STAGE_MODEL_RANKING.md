@@ -55,3 +55,16 @@ Recommended pipeline split:
 - reports/llm_catalog_run_2026-09-24_round5 (combined)
 
 Total: 84 JSON reports, 6 CVEs each
+
+## Errata
+
+**CVE-2026-54729 (SSRF) PoC fixed 2026-12-14**
+
+The standalone PoC hardcoded `169.254.169.254` (AWS EC2 IMDS — not reachable locally).
+The app was making the outbound request but had nowhere to land, so exit code was 1.
+Fixed by replacing the IMDS target with a one-shot local TCP callback listener.
+Post-fix: standalone report updated to `dynamically_confirmed=True`, wazuh crossref
+now shows 6/6 pipeline-only, 0 neither.
+
+Model ranking scores above are unaffected: they come from multi-model comparison runs
+which already had independent results for this CVE (13/29 confirmed across all models).
