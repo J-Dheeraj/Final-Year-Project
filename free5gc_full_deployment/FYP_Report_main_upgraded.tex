@@ -55,7 +55,7 @@
 
 An artificial intelligence system's ability to exploit software does not establish that it can reliably secure it. This project extended an existing exploit-confirmation prototype into a two-part, evidence-gated system for using large language models to secure open-source software: (1) dynamic confirmation and patch validation for already-published CVEs, and (2) reachability-filtered static analysis on real upstream free5GC source. Across five evolving pipeline rounds and a 36-run hosted-Claude comparison, dynamic exploit confirmation proved consistently achievable: all six catalogue classes were confirmed at least once, and every hosted model confirmed all six exploits. Patch validation proved substantially harder, and its own acceptance criterion needed correction twice. The original two-check criterion was found, by trace-level inspection, to accept a patch whose vulnerable route had merely crashed, indistinguishable to the check from a genuine fix; this was corrected into a four-outcome verdict. External review then found that corrected verdict itself still only checked for crash-absence on a benign request, not correct legitimate behaviour: a limitation this project reproduced and closed where possible.
 
-Three independent real-upstream cases reached this project's strongest standards of evidence: a real, pinned-version PyPI package (\texttt{jaraco.context}, CVE-2026-23949); a real, disclosed, unauthenticated-disclosure advisory in OpenEMR (GHSA-q366-cv5v-83w8), confirmed by content-verified request/response evidence and extending this method to a second domain, healthcare; and all four manually selected handlers of a real, disclosed free5GC vulnerability pattern, disclosed as four separate CVEs sharing one root cause (CVE-2026-40245 through CVE-2026-40248): a harness running the real vulnerable and patched \texttt{free5gc/udr} binaries in a fuller deployment (real MongoDB, real free5GC NRF) confirmed by direct HTTP exchange that the vulnerable build permits an unauthorized read of one record or the entire subscription collection, an unauthorized write, and an unauthorized delete, all through the same one-line missing-\texttt{return} defect, and that the real fix commit closes all four while preserving legitimate behaviour for the specific operations tested (a content-verified legitimate read, seed writes, and a separately confirmed legitimate delete). This project's contribution is not a single confirmation or patch-acceptance rate, but an account of how far an evidence-gated workflow can progress toward reproducible evidence, and where its own validation judgments can fail: a limitation found, fixed, and narrowed under independent review.
+Three independent real-upstream cases reached this project's strongest, content-verified standards of evidence: a real, pinned-version PyPI package (\texttt{jaraco.context}, CVE-2026-23949); a real, disclosed, unauthenticated-disclosure advisory in OpenEMR (GHSA-q366-cv5v-83w8), confirmed by content-verified request/response evidence and extending this method to a second domain, healthcare; and all four manually selected handlers of a real, disclosed free5GC vulnerability pattern, disclosed as four separate CVEs sharing one root cause (CVE-2026-40245 through CVE-2026-40248): a harness running the real vulnerable and patched \texttt{free5gc/udr} binaries in a fuller deployment (real MongoDB, real free5GC NRF) confirmed by direct HTTP exchange that the vulnerable build permits an unauthorized read of one record or the entire subscription collection, an unauthorized write, and an unauthorized delete, all through the same one-line missing-\texttt{return} defect, and that the real fix commit closes all four while preserving legitimate behaviour for the specific operations tested. A fourth real-upstream case (CVE-2026-42208, \texttt{litellm} SQL injection) validated at an interceptor-based tier: 5/5 payloads confirmed in the installed \texttt{litellm==1.83.6} source, 0/5 on \texttt{==1.83.7}, with the AI-generated patch assessed as semantically correct but syntactically partial. This project's contribution is not a single confirmation or patch-acceptance rate, but an account of how far an evidence-gated workflow can progress toward reproducible evidence, and where its own validation judgments can fail: a limitation found, fixed, and narrowed under independent review.
 
 \chapter*{Acknowledgements}
 \addcontentsline{toc}{chapter}{Acknowledgements}
@@ -108,7 +108,7 @@ Does reachability-filtered analysis of one file's call graph transfer to real ev
 
 \section{Scope}
 
-Evaluation covers the six-CVE reproduction catalogue described above, run across multiple verification rounds and across a comparison of eight locally hosted models plus a later 36-run comparison of six hosted Claude models, and the one free5GC case study, in controlled local environments; within that case study, all four analysed handlers (CVE-2026-40245 through CVE-2026-40248, Section~\ref{sec:free5gc-runtime-harness}) were additionally evaluated at runtime against a fuller deployment (a real, locally hosted MongoDB backend and a real free5GC NRF), rather than by compile-time verification alone, with OAuth2 enforcement explicitly disabled for these runtime checks (a later, separate follow-up, Section~\ref{sec:final-evidence-freeze}, extends a subset of them with OAuth2 enforcement turned on). This assesses whether suspected vulnerabilities can be dynamically reproduced and whether a proposed patch causes the original exploit to fail under an automated criterion. Full functional preservation (whether a patch also preserves the affected route's behaviour for a legitimate, non-malicious request, rather than merely the absence of a crash) was not part of the original broad synthetic evaluation across the full catalogue and every model compared. It was added later, at different evidence strengths, not as a check performed uniformly across every result in this evaluation: the real-upstream cases (Sections~\ref{sec:real-upstream-validation}, \ref{sec:openemr-validation}, and~\ref{sec:free5gc-runtime-harness}) use case-specific response-content or state checks against actual software, detailed per case in those sections, not a uniform full-response-equality protocol; for six synthetic patched artifacts available at reassessment time (Section~\ref{sec:corrected-validator}), the malicious side was checked only for the absence of the exploit's response marker, while the legitimate side was checked against real expected content of varying granularity per class. These are bounded observations for the tested inputs, not a guarantee of general patch correctness. Results obtained from simplified reproduction are distinguished from those obtained using actual software, with unsuccessful and inconclusive tests recorded. The findings are intended to help developers judge the evidence supporting an automated vulnerability report or proposed patch, including where that evidence, or the criterion used to produce it, was found to be incomplete.
+Evaluation covers the six-CVE reproduction catalogue described above, run across multiple verification rounds and across a comparison of eight locally hosted models plus a later 36-run comparison of six hosted Claude models, and the one free5GC case study, in controlled local environments; within that case study, all four analysed handlers (CVE-2026-40245 through CVE-2026-40248, Section~\ref{sec:free5gc-runtime-harness}) were additionally evaluated at runtime against a fuller deployment (a real, locally hosted MongoDB backend and a real free5GC NRF), rather than by compile-time verification alone, with OAuth2 enforcement explicitly disabled for these runtime checks (a later, separate follow-up, Section~\ref{sec:final-evidence-freeze}, extends a subset of them with OAuth2 enforcement turned on). This assesses whether suspected vulnerabilities can be dynamically reproduced and whether a proposed patch causes the original exploit to fail under an automated criterion. Full functional preservation (whether a patch also preserves the affected route's behaviour for a legitimate, non-malicious request, rather than merely the absence of a crash) was not part of the original broad synthetic evaluation across the full catalogue and every model compared. It was added later, at different evidence strengths, not as a check performed uniformly across every result in this evaluation: the real-upstream cases (Sections~\ref{sec:real-upstream-validation}, \ref{sec:openemr-validation}, \ref{sec:real-upstream-litellm}, and~\ref{sec:free5gc-runtime-harness}) use case-specific response-content or state checks against actual software, detailed per case in those sections, not a uniform full-response-equality protocol; for six synthetic patched artifacts available at reassessment time (Section~\ref{sec:corrected-validator}), the malicious side was checked only for the absence of the exploit's response marker, while the legitimate side was checked against real expected content of varying granularity per class. These are bounded observations for the tested inputs, not a guarantee of general patch correctness. Results obtained from simplified reproduction are distinguished from those obtained using actual software, with unsuccessful and inconclusive tests recorded. The findings are intended to help developers judge the evidence supporting an automated vulnerability report or proposed patch, including where that evidence, or the criterion used to produce it, was found to be incomplete.
 
 \section{Project Phases and Scope Evolution}
 
@@ -406,7 +406,7 @@ To keep these terms precise across the results reported in Chapter~4, evidence t
 
 \item[Patch accepted by the two-check criterion] means the original, unmodified proof-of-concept no longer meets its success condition against the patched local target, while a separate \texttt{/health} request still succeeds. This checks exactly one attack input and application liveness; it does not establish that the affected route handles a legitimate request correctly, that other attack inputs are blocked, or that the named upstream package has been repaired. This project does not use the term ``plausible patch'' or claim ``regression-safety'' for this flag: Chapter~4 reports a specific case (CVE-2026-78683, round 5) where the tested exploit request crashed the patched route with an unrelated import error, and this satisfied the exact criterion above, which is why a stronger label would overstate what it proves. This criterion is also weaker than the patch-validation bar used by at least one real AIxCC finalist system, FuzzingBrain, whose own published criteria require a patch to compile, eliminate all known proofs of the vulnerability, and pass a supplied regression-test suite \cite{fuzzingbrain}. This project's own two-check criterion does not match that three-part bar, though FuzzingBrain's own stricter bar was itself silently undermined by a validation-infrastructure bug during the competition (Chapter~\ref{chap:literature-review} discusses this further), a failure mode of the same general kind this project independently found and corrected in its own pipeline.
 
-\item[A further tier, ``correct'' patch] (one independently checked against the real upstream fix's own intent, or against benign-request and multi-payload behaviour, rather than only against the one exploit that triggered it) is, at this stage of the pipeline, not yet measured by this project across the main catalogue; no second-reader adjudication against the real upstream fix's own intent is performed anywhere in this project, and this project's own patch-validation investigation (Section~\ref{sec:patch-generation-validation}) shows why that distinction matters in practice. The benign-request half of this gap is later closed, for a bounded set of cases, not left purely as a limitation: Section~\ref{sec:corrected-validator}'s content-verified reassessment checks benign-path behaviour against real expected content of varying granularity per class (full JSON equality, a specific field value, or a substring check) for six patched artifacts available at reassessment time, and the three real-upstream cases (Sections~\ref{sec:real-upstream-validation}, \ref{sec:openemr-validation}, and~\ref{sec:free5gc-runtime-harness}) use case-specific response-content or state checks against actual software, detailed per case in those sections rather than a uniform full-response-equality protocol. These remain bounded observations for the tested inputs, not a guarantee of general patch correctness, and second-reader adjudication specifically remains unmeasured throughout the whole project.
+\item[A further tier, ``correct'' patch] (one independently checked against the real upstream fix's own intent, or against benign-request and multi-payload behaviour, rather than only against the one exploit that triggered it) is, at this stage of the pipeline, not yet measured by this project across the main catalogue; no second-reader adjudication against the real upstream fix's own intent is performed anywhere in this project, and this project's own patch-validation investigation (Section~\ref{sec:patch-generation-validation}) shows why that distinction matters in practice. The benign-request half of this gap is later closed, for a bounded set of cases, not left purely as a limitation: Section~\ref{sec:corrected-validator}'s content-verified reassessment checks benign-path behaviour against real expected content of varying granularity per class (full JSON equality, a specific field value, or a substring check) for six patched artifacts available at reassessment time, and the four real-upstream cases (Sections~\ref{sec:real-upstream-validation}, \ref{sec:openemr-validation}, \ref{sec:real-upstream-litellm}, and~\ref{sec:free5gc-runtime-harness}) use case-specific response-content or state checks against actual software, detailed per case in those sections rather than a uniform full-response-equality protocol. These remain bounded observations for the tested inputs, not a guarantee of general patch correctness, and second-reader adjudication specifically remains unmeasured throughout the whole project.
 
 \item[Diff-similarity scoring] is also not purely absent: a separate, later free5GC-specific study (\texttt{docs/PATCH\_QUALITY\_SCORING\_RESULTS.md}) line-diffed 14 already-generated free5GC patches for one target function against the real upstream fix's own version of that function, finding 9 of 14 byte-identical and the remaining 5 (all smaller Ollama models) differing by 1--3 lines. Of those 5, 4 passed every recorded runtime check (\texttt{confirmed\_fix\_all\_four\_handlers}); the fifth, \texttt{qwen2.5-coder:1.5b} (95.52\% textually similar to the real fix, differing by only 1--2 lines), did not: its own runtime sweep records \texttt{collection\_get\_leak\_fixed: false} and \texttt{overall\_verdict: partial\_or\_inconclusive}, the same partially-correct patch already discussed in Section~\ref{sec:free5gc-llm-patch-sweep} (it appends an unrelated response line rather than the needed \texttt{return}). This is a useful illustration in its own right: high textual similarity to the real fix does not by itself establish that the patch is functionally correct. This is a textual-similarity proxy on one narrow, single-statement fix, not a semantic-correctness guarantee or a second-reader adjudication, and does not extend to the main catalogue's patches.
 
@@ -606,6 +606,136 @@ Patched commit, \texttt{OPENEMR\_ADMIN\_PHP\_ENABLED=1} & \texttt{200}, admin pa
 Read against the vocabulary in Section~\ref{sec:corrected-validator}: the harness's own automated gate checks the patched build's legitimate-use request against its status code and the presence or absence of the page heading, not merely crash-absence; separately, comparing the saved raw response bodies for the vulnerable-default and patched-opt-in runs shows them to be byte-identical, a stronger, exact-content observation not itself asserted by the automated gate. Together these give this case \texttt{patch\_verdict = confirmed\_fix} on this project's strongest, content-verified evidence tier: the real upstream maintainers' own released fix, exercised against the real, unmodified application, matching \texttt{jaraco.context}'s standard of evidence rather than the heuristic crash-absence screening used for the main catalogue's LLM-generated patches. Running this harness for real surfaced two further implementation defects, both readiness races (a container or server reporting ready before it genuinely was), consistent with this project's established pattern (Sections~\ref{sec:confirmation-rate-progression},~\ref{sec:patch-validation-lag}, and~\ref{sec:free5gc-runtime-harness}); both were fixed by replacing the naive readiness check with the actual evidence-gathering action rather than a weaker proxy for it.
 
 This case does not generalise beyond its own one file and one safe, unauthenticated oracle: it is not a systematic security assessment of OpenEMR, and the minimal two-table schema demonstrates this specific vulnerability's logic without demonstrating anything about OpenEMR's broader behaviour or authentication system. It was subsequently also used, alongside free5GC, as a target for the later LLM patch-generation and adversarial bypass-probe comparisons (Section~\ref{sec:extended-access-comparison}); those comparisons evaluate LLM-generated patches against this same real OpenEMR target, not this section's own real-upstream maintainer fix.
+
+\subsection{Real-Upstream Validation: CVE-2026-42208 (litellm SQL Injection)}
+\label{sec:real-upstream-litellm}
+
+A fourth real-upstream case transferred the evidence-gating method to a web-proxy target and an injection class rather than a path-traversal defect or an information-disclosure advisory. CVE-2026-42208 is an unauthenticated SQL-injection defect in the \texttt{litellm} LLM-proxy package (CVSS~4.0: 9.3, GHSA-r75f-5x8p-qvmc). The vulnerable code is in \texttt{litellm/proxy/utils.py}'s \texttt{PrismaClient.get\_data()} method: the \texttt{combined\_view/find\_unique} query path constructs a PostgreSQL query by f-string interpolation, producing \texttt{WHERE v.token = '\{token\}'} where \texttt{token} is the raw, unsanitised caller-supplied \texttt{Authorization} header value. Any unauthenticated HTTP client can supply an injected value and alter the executed SQL.
+
+Two isolated virtual environments were built, installing the real, unmodified \texttt{litellm==1.83.6} (the advisory's stated last-vulnerable PyPI release) and \texttt{==1.83.7} (its stated first-fixed release) from PyPI. The vulnerable line was confirmed in the installed source at \texttt{litellm/proxy/utils.py}, line~3019. Because \texttt{PrismaClient} requires a live PostgreSQL connection to dispatch queries, the harness used Python monkey-patching: the internal \texttt{\_query\_first\_with\_cached\_plan\_fallback} method was replaced with an interceptor that captures the fully assembled SQL string before any database call, so the SQL that would have been sent to PostgreSQL is inspected without needing a running database. This is a weaker evidence tier than the content-verified real-request execution used for the \texttt{jaraco.context} and OpenEMR cases: it confirms that f-string interpolation occurs in the installed package's real source code and that the attacker-controlled value reaches the SQL string intact, but does not prove the query reaches a live database or that data is returned under a real PostgreSQL deployment. Five payloads were tested covering the main practical classes: a tautology (\texttt{' OR '1'='1}), a comment (\texttt{' OR 1=1 --}), a \texttt{UNION SELECT} extraction attempt, a time-blind probe (\texttt{'; SELECT pg\_sleep(5) --}), and a benign token.
+
+Table~\ref{tab:real-upstream-litellm} reports the full result. \texttt{coverage.py} confirmed 15\% of \texttt{litellm/proxy/utils.py} was executed, with the \texttt{combined\_view/find\_unique} branch confirmed reached by line-level coverage. All 1\,924 Wazuh-format JSON events across this validation run are logged to \texttt{\textasciitilde/fyp/logs/pipeline.log}; the structured evidence is at \texttt{reports/CVE-2026-42208/real\_pkg\_evidence.json}.
+
+\begin{table}[H]
+\centering
+\caption{Real-upstream validation result: CVE-2026-42208 (\texttt{litellm} SQL injection, interceptor-based evidence tier).}
+\label{tab:real-upstream-litellm}
+\begin{tabular}{@{}p{2.8cm}p{3.2cm}p{7cm}@{}}
+\toprule
+\textbf{Version} & \textbf{Payload class} & \textbf{Result} \\
+\midrule
+\texttt{1.83.6} (vulnerable) & Tautology: \texttt{' OR '1'='1} & EXPLOITED: SQL contains \texttt{WHERE v.token = '' OR '1'='1'} \\
+\texttt{1.83.6} (vulnerable) & Comment: \texttt{' OR 1=1 --} & EXPLOITED: comment terminates remainder of clause \\
+\texttt{1.83.6} (vulnerable) & \texttt{UNION SELECT} extraction & EXPLOITED: attacker-controlled string reaches SQL intact \\
+\texttt{1.83.6} (vulnerable) & Time-blind: \texttt{pg\_sleep(5)} & EXPLOITED: blind delay payload injected into SQL \\
+\texttt{1.83.7} (patched) & All five payloads & NOT EXPLOITED (0/5): SQL is \texttt{WHERE v.token = \$1}; \texttt{hashed\_token} passed as bound argument to \texttt{\_query\_first\_with\_cached\_plan\_fallback} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pipeline's AI-generated patch for this CVE used a SQLite \texttt{?} placeholder --- a semantically correct remediation class (remove f-string interpolation, use a parameterised placeholder) but the wrong driver syntax for a PostgreSQL target. The official upstream fix uses a PostgreSQL \texttt{\$1} positional parameter with the token value passed as a second argument. Verdict: \textbf{semantic match correct, syntactic match partial}. This case is consistent with the broader finding that the pipeline reliably identifies the right remediation class (parameterisation) but may not produce the dialect-correct syntax without explicit knowledge of the target database driver.
+
+This result does not generalise to the other catalogue CVEs. Unlike the \texttt{jaraco.context} and OpenEMR cases, it validates at an interceptor-based tier rather than content-verified real execution: it closes a portion of the limitation stated in Section~\ref{sec:limitations-method-related} for a second Python injection class (SQL injection), complementing the path-traversal class already covered by CVE-2026-23949, and extends the real-upstream coverage to a web-proxy ecosystem target.
+
+\subsubsection{Evidence Listings}
+\label{sec:litellm-evidence}
+
+The listings below are the raw artefacts produced by the validation run on 2026-12-14. All files are archived in the project repository under \texttt{reports/CVE-2026-42208/} and \texttt{real\_cve\_42208/}.
+
+\paragraph{Captured SQL strings -- vulnerable version (\texttt{litellm 1.83.6}).}
+Each entry is the SQL clause as intercepted from \texttt{PrismaClient.\_query\_first\_with\_cached\_plan\_fallback} before any database call. The f-string interpolation causes the payload to appear verbatim inside the clause.
+
+\begin{verbatim}
+benign token:
+  WHERE v.token = 'sk-normal-api-key-12345'
+tautology (sqli_tautology):
+  WHERE v.token = '' OR '1'='1'
+comment (sqli_comment):
+  WHERE v.token = '' OR 1=1 --'
+UNION SELECT (sqli_union):
+  WHERE v.token = '' UNION SELECT null, null, null,
+                     null FROM pg_tables --'
+time-blind (sqli_time_blind):
+  WHERE v.token = ''; SELECT pg_sleep(5) --'
+\end{verbatim}
+
+\paragraph{Captured SQL strings -- patched version (\texttt{litellm 1.83.7}).}
+All five payloads produce the same parameterised clause; the payload value is passed as a bound argument and never reaches the SQL text.
+
+\begin{verbatim}
+(all payloads):
+  WHERE v.token = $1
+  hashed_token passed as second argument to
+  _query_first_with_cached_plan_fallback()
+\end{verbatim}
+
+\paragraph{Structured result JSON (\texttt{reports/CVE-2026-42208/real\_pkg\_evidence.json}, patched-version record).}
+
+\begin{verbatim}
+{
+  "litellm_version": "1.83.7",
+  "vuln_line": "WHERE v.token = $1",
+  "total_payloads": 5,
+  "exploitable": 0,
+  "patched_version_result": {
+    "litellm_version": "1.83.7",
+    "exploitable": 0,
+    "total_payloads": 5,
+    "verdict": "NOT_EXPLOITED",
+    "sql_in_patched": "WHERE v.token = $1"
+  }
+}
+\end{verbatim}
+
+\paragraph{Patch comparison JSON (\texttt{reports/CVE-2026-42208/real\_pkg\_patch\_comparison.json}).}
+
+\begin{verbatim}
+{
+  "ai_generated_stub": {
+    "patched_pattern": "SQLite ? placeholder:
+                        WHERE username=? AND password=?",
+    "parameterisation": "SQLite ? (correct concept, wrong driver)"
+  },
+  "official_fix": {
+    "patched_pattern": "PostgreSQL $1 placeholder:
+                        WHERE v.token = $1",
+    "parameterisation": "PostgreSQL $1 with hashed_token as
+                         second arg to
+                         _query_first_with_cached_plan_fallback()"
+  },
+  "comparison_verdict": "Semantic correctness: MATCH.
+                         Syntactic match to real code: PARTIAL."
+}
+\end{verbatim}
+
+\paragraph{Wazuh pipeline log excerpts (\texttt{logs/pipeline.log}).}
+Representative JSON-line events from the \texttt{stage3\_real\_pkg} stage, 2026-12-14T16:16Z. Full log contains 1\,924 events.
+
+\begin{verbatim}
+{"timestamp":"2026-12-14T16:16:27.579883Z",
+ "cve":"CVE-2026-42208","stage":"stage3_real_pkg",
+ "status":"START","litellm_version":"1.83.6"}
+
+{"timestamp":"2026-12-14T16:16:35.638148Z",
+ "stage":"stage3_real_pkg","status":"EXPLOITABLE",
+ "payload_label":"sqli_tautology",
+ "sql_snippet":"WHERE v.token = '' OR '1'='1'",
+ "parameterised":false}
+
+{"timestamp":"2026-12-14T16:16:35.638438Z",
+ "stage":"stage3_real_pkg","status":"EXPLOITED",
+ "detail":"Real-package test complete: 5/5 payloads injected",
+ "litellm_version":"1.83.6","exploitable":5}
+
+{"timestamp":"2026-12-14T16:17:45.231132Z",
+ "stage":"stage3_real_pkg","status":"START",
+ "litellm_version":"1.83.7"}
+
+{"timestamp":"2026-12-14T16:19:25.Z",
+ "stage":"stage3_real_pkg","status":"NOT_EXPLOITED",
+ "detail":"Patched version test complete: 0/5 payloads injected",
+ "litellm_version":"1.83.7","exploitable":0}
+\end{verbatim}
 
 \subsection{Multi-Model Comparison}
 \label{sec:multi-model-comparison}
@@ -871,7 +1001,7 @@ Table~\ref{tab:objective-closure} maps this project's stated objectives (Chapter
 \bottomrule
 \endlastfoot
 Dynamic exploit confirmation (six-CVE catalogue) & Met & All six vulnerability classes confirmed at least once across five Ollama rounds; every one of six hosted Claude models confirmed all six exploits (36/36) in the later comparison (Section~\ref{sec:claude-multi-model-comparison}). \\
-Patch generation and validation & Partially met & The real-upstream \texttt{jaraco.context} (Section~\ref{sec:real-upstream-validation}) and OpenEMR (Section~\ref{sec:openemr-validation}) cases passed the stated real-upstream checks; the six content-verified synthetic patches available at reassessment time (Section~\ref{sec:corrected-validator}) passed bounded, class-specific checks (marker-absence on the malicious side, real content on the legitimate side), short of independently confirmed general correctness; the broader 36-run comparison's \texttt{confirmed\_fix} rate (4--5/6 per model) remains heuristic patch-screening, not confirmed correctness, at that scale. \\
+Patch generation and validation & Partially met & The real-upstream \texttt{jaraco.context} (Section~\ref{sec:real-upstream-validation}), OpenEMR (Section~\ref{sec:openemr-validation}), and \texttt{litellm} CVE-2026-42208 (Section~\ref{sec:real-upstream-litellm}) cases passed the stated real-upstream checks; the six content-verified synthetic patches available at reassessment time (Section~\ref{sec:corrected-validator}) passed bounded, class-specific checks (marker-absence on the malicious side, real content on the legitimate side), short of independently confirmed general correctness; the broader 36-run comparison's \texttt{confirmed\_fix} rate (4--5/6 per model) remains heuristic patch-screening, not confirmed correctness, at that scale. \\
 free5GC reachability filtering \& patch verification & Partially met & 102 real functions reduced to 4 reachable (96.1\%), three of four classified as the disclosed CWE-285, one (collection GET) classified CWE-285 against a disclosed CWE-200/202/209; all four generated patches verified to compile against the real, live-cloned upstream dependency graph, and all four handlers (CVE-2026-40245 through CVE-2026-40248) subsequently runtime-confirmed via a fuller Docker deployment with a real MongoDB instance and a real free5GC NRF (Section~\ref{sec:free5gc-runtime-harness}): OAuth2 enforcement was disabled to reach the handlers under test (a follow-up with OAuth2 enforcement enabled is reported in Section~\ref{sec:final-evidence-freeze}), and no live HTTP exploit was run against a fully deployed free5GC core network (AMF, SMF, and the rest) (Section~\ref{sec:limitations-method-related}). \\
 ProvTrail/SARIF integration & Partially met & SARIF ingestion plumbing (\texttt{provtrail\_bridge.py}) is functional and one hand-authored JavaScript case (CVE-2024-48910) is dynamically confirmed; this is not a systematic evaluation of ProvTrail's own flagged findings against real scanned projects. \\
 Multi-model comparison under a fixed protocol & Met & Eight locally hosted models (48 runs) and six hosted Claude models (36 runs), both under a frozen, single-protocol comparison with real time accounting and a reported per-call cost estimate. \\
@@ -901,7 +1031,7 @@ Eight findings stand out from the results reported in Chapter~4; full detail and
 
 \section{Contributions}
 
-This project's contributions are as follows. (1) A dynamic-execution and self-improvement extension to an existing exploit-confirmation pipeline, evaluated with real subprocess and HTTP evidence rather than static description. (2) A two-check, evidence-gated patch-acceptance mechanism and a corrected four-outcome verdict (Section~\ref{sec:corrected-validator}), built specifically in response to a confirmed false acceptance the original criterion could not detect, and itself subsequently audited for what its own benign-route check does and does not establish. (3) A reachability-filtering capability applied in this project to real, disclosed free5GC source, verified by compile and then by runtime confirmation for all four manually selected handlers (CVE-2026-40245 through CVE-2026-40248), finding the underlying bug to be a full CRUD bypass rather than a single-record issue — this project's most complete real-system case. (4) A reproducible, sampling-pinned eight-model comparison and a second, 36-run comparison across six hosted Claude models, under an identical protocol with real token accounting and a reported cost estimate. (5) Two further real-upstream validation cases against actual, unmodified software: a pinned-version PyPI package (Section~\ref{sec:real-upstream-validation}) and a disclosed OpenEMR advisory in a second, unrelated application domain (Section~\ref{sec:openemr-validation}).
+This project's contributions are as follows. (1) A dynamic-execution and self-improvement extension to an existing exploit-confirmation pipeline, evaluated with real subprocess and HTTP evidence rather than static description. (2) A two-check, evidence-gated patch-acceptance mechanism and a corrected four-outcome verdict (Section~\ref{sec:corrected-validator}), built specifically in response to a confirmed false acceptance the original criterion could not detect, and itself subsequently audited for what its own benign-route check does and does not establish. (3) A reachability-filtering capability applied in this project to real, disclosed free5GC source, verified by compile and then by runtime confirmation for all four manually selected handlers (CVE-2026-40245 through CVE-2026-40248), finding the underlying bug to be a full CRUD bypass rather than a single-record issue — this project's most complete real-system case. (4) A reproducible, sampling-pinned eight-model comparison and a second, 36-run comparison across six hosted Claude models, under an identical protocol with real token accounting and a reported cost estimate. (5) Three further real-upstream validation cases against actual, unmodified software: a pinned-version PyPI package (Section~\ref{sec:real-upstream-validation}); a disclosed OpenEMR advisory in a second, unrelated application domain (Section~\ref{sec:openemr-validation}); and a SQL-injection defect in \texttt{litellm} (CVE-2026-42208, Section~\ref{sec:real-upstream-litellm}), confirmed at an interceptor-based evidence tier with 5/5 payloads exploited on \texttt{==1.83.6} and 0/5 on \texttt{==1.83.7}, including a patch-comparison assessment (semantic match correct, syntactic match partial).
 
 \section{Limitations}
 
