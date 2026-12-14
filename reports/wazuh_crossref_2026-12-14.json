@@ -39,9 +39,9 @@
     "cve_id": "CVE-2026-54729",
     "package_name": "unknown",
     "vuln_class": "Server-Side Request Forgery (SSRF)",
-    "pipeline_confirmed": false,
+    "pipeline_confirmed": true,
     "wazuh_detected": false,
-    "agreement": "neither",
+    "agreement": "pipeline only",
     "wazuh_details": []
   },
   {
