@@ -91,18 +91,20 @@ haiku and sonnet to reach parity with opus on Stage 3.5 confirmation rate.
 
 ### Stage 3.8 Patch Verdicts (delta run)
 
-| Model | heuristic_fix_screened | not_blocked | empty |
-|-------|------------------------|-------------|-------|
-| claude-haiku-4-5 | 5/6 | 1/6 | 0 |
-| claude-sonnet-4-6 | 4/6 | 0 | 2/6 |
-| claude-opus-4-6 | 0 | 0 | 6/6 |
-| claude-opus-4-7 | 0 | 0 | 6/6 |
-| claude-opus-4-8 | 0 | 0 | 6/6 |
-| claude-sonnet-5 | 0 | 0 | 6/6 |
+| Model | Runs | heuristic_fix_screened | not_blocked | no_patch |
+|-------|------|------------------------|-------------|----------|
+| claude-haiku-4-5 | 5* | 4/5 | 1/5 | 0 |
+| claude-sonnet-4-6 | 6 | 3/6 | 0 | 3/6 |
+| claude-opus-4-6 | 6 | 0 | 0 | 6/6 |
+| claude-opus-4-7 | 6 | 0 | 0 | 6/6 |
+| claude-opus-4-8 | 6 | 0 | 0 | 6/6 |
+| claude-sonnet-5 | 6 | 0 | 0 | 6/6 |
+
+*haiku: CVE-2026-54729 (SSRF) run absent from delta set; 5 runs completed.
 
 Note: `heuristic_fix_screened` = patch generated and blocks exploit via heuristic check,
 but Stage 3.8 re-execution did not produce a full `confirmed_fix` verdict.
-Opus models produce no patch verdict in this run (AI summary enhanced but patch step skipped).
+Opus and sonnet-5 models produced no patch in this run (patch step skipped by those models).
 
 ### Wazuh Cross-Reference (delta run)
 

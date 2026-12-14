@@ -44,6 +44,7 @@ watcher_stderr.log
 watcher_boot.log
 watcher.pid
 .pipeline_cache/
+.pipeline_cache_delta/
 lab_audit.ndjson
 ssrf_lab/lab_audit.ndjson
 
