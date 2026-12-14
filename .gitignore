@@ -92,3 +92,5 @@ free5gc_full_deployment/compose/
 # OpenEMR transfer case: the cloned openemr/openemr repo (reproducible
 # via `git clone` at the pinned commits, not committed)
 openemr_transfer_case/_work/
+!reports/PER_STAGE_MODEL_RANKING.md
+logs/*.log
