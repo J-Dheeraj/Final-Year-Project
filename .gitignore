@@ -94,3 +94,4 @@ free5gc_full_deployment/compose/
 openemr_transfer_case/_work/
 !reports/PER_STAGE_MODEL_RANKING.md
 logs/*.log
+!reports/wazuh_crossref_*.json

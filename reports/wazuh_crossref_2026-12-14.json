@@ -1,0 +1,56 @@
+[
+  {
+    "cve_id": "CVE-2026-23949",
+    "package_name": "jaraco.context",
+    "vuln_class": "Path Traversal",
+    "pipeline_confirmed": true,
+    "wazuh_detected": false,
+    "agreement": "pipeline only",
+    "wazuh_details": []
+  },
+  {
+    "cve_id": "CVE-2026-27602",
+    "package_name": "modoboa",
+    "vuln_class": "OS Command Injection",
+    "pipeline_confirmed": true,
+    "wazuh_detected": false,
+    "agreement": "pipeline only",
+    "wazuh_details": []
+  },
+  {
+    "cve_id": "CVE-2026-42208",
+    "package_name": "litellm",
+    "vuln_class": "SQL Injection",
+    "pipeline_confirmed": true,
+    "wazuh_detected": false,
+    "agreement": "pipeline only",
+    "wazuh_details": []
+  },
+  {
+    "cve_id": "CVE-2026-46492",
+    "package_name": "md-fileserver",
+    "vuln_class": "Cross-Site Scripting (XSS)",
+    "pipeline_confirmed": true,
+    "wazuh_detected": false,
+    "agreement": "pipeline only",
+    "wazuh_details": []
+  },
+  {
+    "cve_id": "CVE-2026-54729",
+    "package_name": "unknown",
+    "vuln_class": "Server-Side Request Forgery (SSRF)",
+    "pipeline_confirmed": false,
+    "wazuh_detected": false,
+    "agreement": "neither",
+    "wazuh_details": []
+  },
+  {
+    "cve_id": "CVE-2026-78683",
+    "package_name": "nltk",
+    "vuln_class": "Insecure Deserialization",
+    "pipeline_confirmed": true,
+    "wazuh_detected": false,
+    "agreement": "pipeline only",
+    "wazuh_details": []
+  }
+]
