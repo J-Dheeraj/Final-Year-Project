@@ -68,3 +68,50 @@ now shows 6/6 pipeline-only, 0 neither.
 
 Model ranking scores above are unaffected: they come from multi-model comparison runs
 which already had independent results for this CVE (13/29 confirmed across all models).
+
+## Delta Run: Stage 3.7 Harness2 PPC (2026-12-14)
+
+**Run**: delta_harness2_2026-12-14 — 6 Claude models x 6 CVEs = 36 pairs  
+**New data**: Stage 3.7 Harness2 Propose-Probe-Compose (PPC) refinement cycle  
+**Cache**: Stages 1-3 shared across models (advisory/analysis/vuln_probe)
+
+### Stage 3.5+3.7 Confirmed (with Harness2 PPC refinement)
+
+| Model | Confirmed/6 | Refines | Notes |
+|-------|-------------|---------|-------|
+| claude-haiku-4-5 | 6/6 | 2 | 2 refines on CVE-2026-78683 only |
+| claude-sonnet-4-6 | 6/6 | 2 | 1 refine each on 54729, 78683 |
+| claude-sonnet-5 | 6/6 | 5 | 1 refine on 5 of 6 CVEs |
+| claude-opus-4-6 | 6/6 | 5 | 1 refine on 5 of 6 CVEs |
+| claude-opus-4-7 | 6/6 | 5 | 1 refine on 5 of 6 CVEs |
+| claude-opus-4-8 | 6/6 | 5 | 1 refine on 5 of 6 CVEs |
+
+**All 6 Claude models: 6/6 confirmed (100%)** — Stage 3.7 PPC refinement allows
+haiku and sonnet to reach parity with opus on Stage 3.5 confirmation rate.
+
+### Stage 3.8 Patch Verdicts (delta run)
+
+| Model | heuristic_fix_screened | not_blocked | empty |
+|-------|------------------------|-------------|-------|
+| claude-haiku-4-5 | 5/6 | 1/6 | 0 |
+| claude-sonnet-4-6 | 4/6 | 0 | 2/6 |
+| claude-opus-4-6 | 0 | 0 | 6/6 |
+| claude-opus-4-7 | 0 | 0 | 6/6 |
+| claude-opus-4-8 | 0 | 0 | 6/6 |
+| claude-sonnet-5 | 0 | 0 | 6/6 |
+
+Note: `heuristic_fix_screened` = patch generated and blocks exploit via heuristic check,
+but Stage 3.8 re-execution did not produce a full `confirmed_fix` verdict.
+Opus models produce no patch verdict in this run (AI summary enhanced but patch step skipped).
+
+### Wazuh Cross-Reference (delta run)
+
+- Pipeline JSON: 36/36 confirmed
+- Pipeline log: 13 Stage-3.6 OK events, 23 Stage-3.7 refinement lines (MATCH)
+- Wazuh indexer today: 549 total alerts, 0 pipeline-specific alerts
+- Status: pipeline.log watcher active but custom rules need tuning to surface as alerts
+
+### Data sources updated
+
+- reports/delta_harness2_2026-12-14 (6 Claude models, Stage 3.7 Harness2 data)
+- Total: 120 JSON reports across all runs

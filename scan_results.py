@@ -11,6 +11,7 @@ REPORT_ROOTS = [
     "reports/multi_model_comparison_2026-09-23",
     "reports/model_comparison_pilot_2026-09-25",
     "reports/llm_catalog_run_2026-09-24_round5",
+    "reports/delta_harness2_2026-12-14",
 ]
 CVE_IDS = {
     "CVE-2026-23949", "CVE-2026-27602", "CVE-2026-42208",
