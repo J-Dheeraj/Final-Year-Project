@@ -886,7 +886,7 @@ Model ranking scores from the multi-model comparison runs (Sections~\ref{sec:mul
 
 The delta run was monitored by the same Wazuh pipeline observability infrastructure described in Section~\ref{sec:real-upstream-litellm}. The pipeline log (\texttt{logs/pipeline.log}) recorded 13 Stage-3.6 OK events and 23 Stage-3.7 PPC refinement events across the 35 runs, matching the JSON-report confirmation count exactly. The Wazuh indexer recorded 549 total alerts on the day of the run; zero alerts matched the pipeline-specific decoder rules, confirming that the custom decoder and rule set requires further tuning to surface pipeline events as distinct Wazuh alerts rather than leaving them in the raw log stream. The pipeline-to-JSON consistency is an independent, log-level cross-check on the JSON report data, separate from the Wazuh indexer's own alerting path.
 
-\begin{lstlisting}[caption={Wazuh cross-reference summary: delta harness2 run (2026-12-14).},label={lst:delta-wazuh},basicstyle=\ttfamily\scriptsize,breaklines=true]
+\begin{Verbatim}[fontsize=\scriptsize]
 # Pipeline JSON (reports/delta_harness2_2026-12-14/*.json)
 confirmed:          35/35  (all Stage 3.6 OK)
 heuristic_screened:  7/35  (Stage 3.8)
@@ -898,7 +898,7 @@ stage3_7_refine_lines: 23
 # Wazuh indexer (2026-12-14)
 total_alerts:        549
 pipeline_specific:     0  (rule tuning pending)
-\end{lstlisting}
+\end{Verbatim}
 
 \subsection{Reachability Filtering on Real Upstream Source}
 \label{sec:reachability-filtering}

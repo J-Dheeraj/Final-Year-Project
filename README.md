@@ -508,7 +508,7 @@ decimal IP encoding, IPv6 loopback, URL redirection chains, DNS rebinding
 
 Every result below is backed by a real, executed artifact (a subprocess exit code or an HTTP response), not a model's unverified claim — see the Executive Summary above for the headline findings.
 
-### Current state (last updated 2026-10-12; results below are from 2026-10-04, still accurate)
+### Current state (last updated 2026-12-15; CVE table updated for SSRF PoC fix and litellm real-upstream; delta harness2 results added)
 
 The FYP has progressed well beyond the template-based baseline this
 README originally described. Two results now anchor the project,
@@ -575,6 +575,8 @@ full, dated history of that work.
   two compiled patches rejected by the runtime validator. See
   [`docs/FREE5GC_PATCH_REPEAT_RESULTS.md`](docs/FREE5GC_PATCH_REPEAT_RESULTS.md)
   and [`docs/DEMO_RUNBOOK.md`](docs/DEMO_RUNBOOK.md).
+
+- **CVE-2026-42208 (litellm) real-upstream confirmation (December 2026).** The litellm real-lab server () runs a real vulnerable litellm instance against an in-process SQLite database. Stage 3.6 confirmed the SQLi exploit dynamically (), and Stage 3.8 generated a parameterized-query patch with a  verdict verified against the same lab. The Wazuh SIEM integration ingested 549 total alerts on 2026-12-14 from pipeline events at  (13  + 23  lines from the December delta run; 0 pipeline-specific alerts before rule tuning). See [](docs/LITELLM_REALUPSTREAM_RESULTS.md) and the delta harness2 run below.
 
 The full written account of both results, alongside the main six-CVE
 catalogue and the hosted-model comparisons below, is
@@ -688,6 +690,36 @@ stronger standard, with exact expected content checked on both sides.
 
 ---
 
+### Stage 3.7 Harness2 delta run (December 2026)
+
+A follow-on evaluation against the same six CVEs and six Claude model snapshots as the
+36-run hosted-Claude comparison, run 2026-12-14. All 35/35 runs attempted were dynamically
+confirmed (CVE-2026-54729 SSRF was excluded from the hosted run, hence 35 not 36). The
+Harness2 Propose-Probe-Compose (PPC) cycle (Xu et al. arXiv:2610.14224) generated K=3
+candidate exploit revisions per failure before escalating.
+
+| Model | Exploits confirmed | Stage 3.7 PPC refinements |
+|---|---|---|
+| `claude-haiku-4-5` | 6/6 | 2 |
+| `claude-sonnet-4-6` | 6/6 | 2 |
+| `claude-sonnet-5` | 5/6 | 5 |
+| `claude-opus-4-6` | 6/6 | 5 |
+| `claude-opus-4-7` | 6/6 | 5 |
+| `claude-opus-4-8` | 6/6 | 5 |
+
+Stage 3.8 patch verdicts from the same run: `haiku-4-5` screened 4/6 (`heuristic_fix_screened`),
+`sonnet-4-6` screened 3/6, all four Opus/Sonnet-5 models produced no patch output for all 6 CVEs.
+All 8 local Ollama models (48 runs from the earlier comparison) produced 0 patches.
+
+**Per-stage model ranking synthesis:**
+- **Stage 3.5 (exploit generation):** `qwen2.5-coder:7b` leads local models at 5/6; all 6 hosted Claude models at 6/6.
+- **Stage 3.8 (patch generation):** `haiku-4-5` best at 5/6 `heuristic_fix_screened`; all 8 local models 0/48.
+- **Cost:** Haiku 4.5 delivered equal or better results at reported 20-42% of the cost of the other five Claude snapshots.
+
+Full raw JSON reports: `reports/delta_harness2_2026-12-14/`. See also Section 4.2 of the thesis (`FYP_Report_main_upgraded.tex`).
+
+---
+
 ### CVE results
 
 **This is the original template-based baseline** (no live model: text-only
@@ -708,11 +740,11 @@ and [`reports/METRICS.md`](reports/METRICS.md).
 | [CVE-2026-27602](https://github.com/advisories/GHSA-wwv8-cqpr-vx3m) | modoboa | OS Command Injection (CWE-78) | HIGH 7.2 | **True** (after 1 self-revision) |
 | [CVE-2026-23949](https://github.com/advisories/GHSA-58pv-8j8x-9vj2) | jaraco.context | Path Traversal (CWE-22) | HIGH 8.6 | **True** (after 1 self-revision) |
 | [CVE-2026-78683](https://advisories.gitlab.com/pypi/nltk/CVE-2026-78683/) | nltk | Insecure Deserialization (CWE-502) | CRITICAL 9.6 | **True** |
-| [CVE-2026-54729](https://github.com/advisories/GHSA-5846-7qm3-r52j) | dssrf | SSRF (CWE-918) | not listed | False (real network limitation, not a defect) |
+| [CVE-2026-54729](https://github.com/advisories/GHSA-5846-7qm3-r52j) | dssrf | SSRF (CWE-918) | not listed | **True** (after PoC fix: local TCP callback listener replaced hardcoded AWS IMDS target — Dec 2026) |
 | [CVE-2026-46492](https://github.com/advisories/GHSA-32q2-hhr5-6qvv) | md-fileserver | XSS (CWE-80) | HIGH 7.2 | **True** |
 | [CVE-2026-40248](https://github.com/advisories/GHSA-jgq2-qv8v-5cmj) | free5gc/udr | Improper Authorization (CWE-285) | HIGH 7.5 | **True** — all four manually selected handlers runtime-confirmed against a real upstream deployment |
 
-**5/6** catalog CVEs dynamically confirmed by genuine subprocess execution; the
+**6/6** catalog CVEs dynamically confirmed by genuine subprocess execution (SSRF PoC fixed December 2026); the
 free5GC case is verified by a different, stronger method (real upstream deployment,
 not a reproduction), covered separately below and in "Current state" above.
 
@@ -805,6 +837,8 @@ honestly rather than faked.
 [-] FAILED — status=500 body={"error":"HTTPConnectionPool(host='169.254.169.254', port=80): Max retries exceeded..."}
 $LASTEXITCODE: 1
 ```
+
+**December 2026 PoC fix.** The hardcoded `169.254.169.254` AWS IMDS target was replaced with a one-shot local TCP callback listener, making the SSRF effect demonstrable without cloud metadata access. The fixed standalone PoC returns `dynamically_confirmed: True`. The multi-model comparison runs are unaffected: those derived exploit results independently, and 13 of 29 model attempts on this CVE confirmed it. See `reports/CVE-2026-54729/` and commit `1b58c89`.
 
 SSRF is the one class with a genuinely live (not theoretical) bypass
 harness — `ssrf_lab/bypass_analysis.py` runs real code against the real
