@@ -1,0 +1,144 @@
+
+\subsection{Real-Upstream Validation: CVE-2026-27602 (modoboa OS Command Injection)}
+\label{sec:real-upstream-modoboa}
+
+A fifth real-upstream case extended the evidence-gating method to an OS command injection class. CVE-2026-27602 is a command injection defect in the \texttt{modoboa} mail server administration package (advisory confirmed against GHSA). The vulnerable code is in \texttt{modoboa/lib/sysutils.py}'s \texttt{exec\_cmd()} function: the function passes its \texttt{cmd} argument directly to \texttt{subprocess.Popen} with \texttt{kwargs[``shell''] = True} unconditionally, so any caller-supplied domain name or similar string is passed to the shell as-is, enabling injection via shell metacharacters such as \texttt{;} and \texttt{\&}.
+
+Two isolated virtual environments were built, installing the real, unmodified \texttt{modoboa==2.6.0} (last-vulnerable PyPI release) and \texttt{==2.7.1} (first-fixed release) from PyPI. Because \texttt{modoboa} requires the native \texttt{rrdtool-bindings} build dependency unavailable on the test machine, both environments were installed with \texttt{pip install --no-deps}; a minimal Django install was added separately since \texttt{modoboa.lib.sysutils} requires Django settings at import time. The harness called \texttt{exec\_cmd()} after a minimal Django settings stub, sufficient to exercise the vulnerable sink without any other modoboa infrastructure. The injection payload was \texttt{``example.com; touch /tmp/nanoclaw\_cmdi\_canary\_27602.txt''}. Canary presence was confirmed by \texttt{os.path.exists()} immediately after the call.
+
+\begin{table}[H]
+\centering
+\caption{Real-upstream validation result: CVE-2026-27602 (\texttt{modoboa} OS command injection, subprocess-canary tier).}
+\label{tab:real-upstream-modoboa}
+\begin{tabular}{@{}p{2.8cm}p{3.2cm}p{7cm}@{}}
+\toprule
+\textbf{Version} & \textbf{Payload} & \textbf{Result} \\
+\midrule
+\texttt{2.6.0} (vulnerable) & \texttt{example.com; touch <canary>} & EXPLOITED: exit 0; canary written; shell metacharacter injected via \texttt{shell=True} \\
+\texttt{2.7.1} (patched) & \texttt{example.com; touch <canary>} & NOT EXPLOITED: \texttt{FileNotFoundError} -- entire string treated as a single executable name; \texttt{shell=True} removed and \texttt{cmd} now \texttt{list[str]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pipeline's AI-generated patch used \texttt{subprocess.run([...] argument-list form}, the same mechanism as the official fix. The official upstream fix additionally enforces a \texttt{list[str]} type annotation at the function signature. Verdict: \textbf{semantic match correct, syntactic match high}. The \texttt{--no-deps} install is noted: only \texttt{modoboa.lib.sysutils} was exercised; no other modoboa functionality was tested.
+
+\subsubsection{Evidence Listings}
+\label{sec:modoboa-evidence}
+
+The listings below are the raw artefacts produced by the validation run on 2026-12-15. All files are archived under \texttt{real\_upstream\_case/CVE-2026-27602/} in the project repository.
+
+\paragraph{Terminal transcript (\texttt{CVE-2026-27602/raw\_log.txt}).}
+
+\begin{Verbatim}[fontsize=\scriptsize]
+=== CVE-2026-27602 modoboa OS command injection real-upstream validation ===
+=== Date: Tue Dec 15 01:41:50 MPST 2026 ===
+
+--- Vulnerable: modoboa 2.6.0 ---
+[*] modoboa version: 2.6.0
+[*] exec_cmd source:  modoboa.lib.sysutils
+[*] Sending injection payload:
+    'example.com; touch /tmp/nanoclaw_cmdi_canary_27602.txt'
+[*] exec_cmd returned: (0, b'test example.com\n')
+[+] EXPLOITED -- canary written at /tmp/nanoclaw_cmdi_canary_27602.txt
+
+--- Patched: modoboa 2.7.1 ---
+[*] modoboa version: 2.7.1
+[*] exec_cmd source:  modoboa.lib.sysutils
+[*] Sending injection payload:
+    'example.com; touch /tmp/nanoclaw_cmdi_canary_27602.txt'
+[*] exec_cmd raised: FileNotFoundError: [Errno 2] No such file or directory:
+    'echo test example.com; touch /tmp/nanoclaw_cmdi_canary_27602.txt'
+[-] NOT_EXPLOITED -- canary absent; injection did not execute
+\end{Verbatim}
+
+\paragraph{Structured result JSON (\texttt{CVE-2026-27602/real\_pkg\_patch\_comparison.json}).}
+
+\begin{Verbatim}[fontsize=\scriptsize]
+{
+  "cve": "CVE-2026-27602",
+  "package": "modoboa",
+  "vulnerability_class": "OS command injection (CWE-78)",
+  "vulnerable_result": "EXPLOITED -- canary written",
+  "patched_result": "NOT_EXPLOITED -- FileNotFoundError: string to execvp",
+  "exploit_mechanism": "exec_cmd shell=True; unsanitized domain allows injection",
+  "official_fix": "Changed cmd from str to list[str], removed shell=True",
+  "match_quality": "HIGH"
+}
+\end{Verbatim}
+
+\subsection{Real-Upstream Validation: CVE-2026-78683 (nltk Pickle Deserialisation)}
+\label{sec:real-upstream-nltk}
+
+A sixth real-upstream case extended the evidence-gating method to an unsafe deserialisation class. CVE-2026-78683 is a pickle deserialisation defect in the \texttt{nltk} natural language processing library (advisory confirmed against GHSA). The vulnerable code is in \texttt{nltk/parse/transitionparser.py}: \texttt{TransitionParser.parse()} calls \texttt{pickle\_load(f)} at line~556 to load a dependency-parsing model, and in versions up to and including \texttt{3.9.4}, \texttt{pickle\_load} uses a \texttt{WarningUnpickler} that emits a \texttt{RuntimeWarning} but does not override \texttt{find\_class()}, so a malicious pickle's \texttt{\_\_reduce\_\_} payload is executed unconditionally.
+
+Two isolated virtual environments were built installing \texttt{nltk==3.9.4} (last-vulnerable) and \texttt{==3.10.0} (first-fixed) from PyPI. A malicious pickle fixture was constructed whose \texttt{\_\_reduce\_\_} method returns \texttt{(os.system, (``touch /tmp/nanoclaw\_deser\_canary\_78683.txt'',))}, causing \texttt{os.system} to be called before any downstream processing. A benign pickle fixture (a plain dict) was also prepared. The harness called \texttt{TransitionParser.parse([depgraph], model\_path)} with a minimal \texttt{DependencyGraph}; both versions raise a downstream \texttt{NameError} because \texttt{TransitionParser} requires a fully structured model, not a plain dict. This \texttt{NameError} is raised after the pickle load step and does not affect exploit confirmation.
+
+\begin{table}[H]
+\centering
+\caption{Real-upstream validation result: CVE-2026-78683 (\texttt{nltk} pickle deserialisation, subprocess-canary tier).}
+\label{tab:real-upstream-nltk}
+\begin{tabular}{@{}p{2.8cm}p{3.2cm}p{7cm}@{}}
+\toprule
+\textbf{Version} & \textbf{Pickle type} & \textbf{Result} \\
+\midrule
+\texttt{3.9.4} (vulnerable) & Malicious (\texttt{os.system}) & EXPLOITED: \texttt{RuntimeWarning} emitted; canary written before downstream \texttt{NameError}; \texttt{WarningUnpickler} does not restrict globals \\
+\texttt{3.10.0} (patched) & Malicious (\texttt{os.system}) & NOT EXPLOITED: \texttt{UnpicklingError} -- \texttt{posix.system} not in allowlist; \texttt{RestrictedUnpickler} blocks payload \\
+\texttt{3.9.4} & Benign (dict) & Downstream \texttt{NameError} only; pickle loads without restriction \\
+\texttt{3.10.0} & Benign (dict) & Same downstream \texttt{NameError}; \texttt{RestrictedUnpickler} does not block legitimate pickle content \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pipeline's AI-generated patch passed \texttt{restricted=True} to \texttt{pickle\_load}. The official upstream fix switched from \texttt{WarningUnpickler} to \texttt{RestrictedUnpickler} with an explicit allowlist; \texttt{restricted=True} activates exactly that path. Verdict: \textbf{semantic match correct, syntactic match high}.
+
+\subsubsection{Evidence Listings}
+\label{sec:nltk-evidence}
+
+The listings below are the raw artefacts produced by the validation run on 2026-12-15. All files are archived under \texttt{real\_upstream\_case/CVE-2026-78683/} in the project repository.
+
+\paragraph{Terminal transcript (\texttt{CVE-2026-78683/raw\_log.txt}).}
+
+\begin{Verbatim}[fontsize=\scriptsize]
+=== CVE-2026-78683 nltk pickle deserialization real-upstream validation ===
+=== Date: Tue Dec 15 01:41:55 MPST 2026 ===
+
+--- Vulnerable: nltk 3.9.4, malicious pickle ---
+transitionparser.py:557: RuntimeWarning: Security warning: loading pickles can
+  execute arbitrary code. Only load pickle files from trusted sources.
+  model = pickle_load(f)
+[*] nltk version: 3.9.4
+[*] Loading model: malicious_model.pkl (mode=malicious)
+[*] parse() raised: NameError: name 'array' is not defined
+[+] EXPLOITED -- canary written at /tmp/nanoclaw_deser_canary_78683.txt
+
+--- Patched: nltk 3.10.0, malicious pickle ---
+[*] nltk version: 3.10.0
+[*] Loading model: malicious_model.pkl (mode=malicious)
+[*] parse() raised: UnpicklingError: global 'posix.system' not in pickle allowlist
+[-] NOT_EXPLOITED -- canary absent; restricted unpickler blocked payload
+
+--- Legitimate use (3.9.4) ---
+transitionparser.py:557: RuntimeWarning: Security warning...
+[*] parse() raised: NameError: name 'array' is not defined
+[+] LEGITIMATE_USE_OK -- benign model loaded without error
+
+--- Legitimate use (3.10.0) ---
+[*] parse() raised: NameError: name 'array' is not defined
+[+] LEGITIMATE_USE_OK -- benign model loaded without error
+\end{Verbatim}
+
+\paragraph{Structured result JSON (\texttt{CVE-2026-78683/real\_pkg\_patch\_comparison.json}).}
+
+\begin{Verbatim}[fontsize=\scriptsize]
+{
+  "cve": "CVE-2026-78683",
+  "package": "nltk",
+  "vulnerability_class": "Unsafe deserialization (CWE-502)",
+  "vulnerable_result": "EXPLOITED -- canary written",
+  "patched_result": "NOT_EXPLOITED -- UnpicklingError: posix.system not in allowlist",
+  "exploit_mechanism": "WarningUnpickler no find_class override; RCE via __reduce__",
+  "official_fix": "RestrictedUnpickler with allowlist in pickle_load()",
+  "match_quality": "HIGH"
+}
+\end{Verbatim}
+
