@@ -3035,8 +3035,8 @@ async def _run_pipeline_direct(deps: PipelineDeps) -> PipelineReport:
             # into SSRFProbeResult by field name, which has no matching field, so
             # writing here would be silently discarded rather than surfaced.
             if artifacts.executed:
-                log.info("[Stage 3.6] exit_code=%s  dynamically_confirmed=%s",
-                          artifacts.exit_code, artifacts.dynamically_confirmed)
+                log.info("[Stage 3.6] cve=%s  exit_code=%s  dynamically_confirmed=%s",
+                          deps.cve_id, artifacts.exit_code, artifacts.dynamically_confirmed)
         except Exception as exc:
             log.warning("[Stage 3.6] Error: %s", exc)
             deps.failed.append("3.6_execution")
@@ -3047,8 +3047,8 @@ async def _run_pipeline_direct(deps: PipelineDeps) -> PipelineReport:
             artifacts = refine_and_reexecute(artifacts, vuln_class)
             deps.completed.append("3.7_refine")
             if artifacts.refinement_history:
-                log.info("[Stage 3.7] %d refinement attempt(s), final dynamically_confirmed=%s",
-                          len(artifacts.refinement_history), artifacts.dynamically_confirmed)
+                log.info("[Stage 3.7] %d refinement attempt(s), final dynamically_confirmed=%s  cve=%s",
+                          len(artifacts.refinement_history), artifacts.dynamically_confirmed, deps.cve_id)
         except Exception as exc:
             log.warning("[Stage 3.7] Error: %s", exc)
             deps.failed.append("3.7_refine")
