@@ -1,4 +1,4 @@
-# Agentic AI for Vulnerability Confirmation and Patch Validation in Open-Source Software
+﻿# Agentic AI for Vulnerability Confirmation and Patch Validation in Open-Source Software
 
 ## Executive Summary
 
@@ -508,7 +508,7 @@ decimal IP encoding, IPv6 loopback, URL redirection chains, DNS rebinding
 
 Every result below is backed by a real, executed artifact (a subprocess exit code or an HTTP response), not a model's unverified claim — see the Executive Summary above for the headline findings.
 
-### Current state (last updated 2026-12-15; CVE table updated for SSRF PoC fix and litellm real-upstream; delta harness2 results added)
+### Current state (last updated 2026-12-15; CVE table updated for SSRF PoC fix and litellm real-upstream; delta harness2 results added; npm real-upstream validation for CVE-2026-54729 and CVE-2026-46492)
 
 The FYP has progressed well beyond the template-based baseline this
 README originally described. Two results now anchor the project,
@@ -577,6 +577,8 @@ full, dated history of that work.
   and [`docs/DEMO_RUNBOOK.md`](docs/DEMO_RUNBOOK.md).
 
 - **CVE-2026-42208 (litellm) real-upstream confirmation (December 2026).** The litellm real-lab server () runs a real vulnerable litellm instance against an in-process SQLite database. Stage 3.6 confirmed the SQLi exploit dynamically (), and Stage 3.8 generated a parameterized-query patch with a  verdict verified against the same lab. The Wazuh SIEM integration ingested 549 total alerts on 2026-12-14 from pipeline events at  (13  + 23  lines from the December delta run; 0 pipeline-specific alerts before rule tuning). See [](docs/LITELLM_REALUPSTREAM_RESULTS.md) and the delta harness2 run below.
+
+- **CVE-2026-54729 (dssrf) and CVE-2026-46492 (md-fileserver) real-upstream validation (December 2026).** Both npm CVEs in the main catalogue were validated against the real, pinned npm packages rather than reproductions. `dssrf@1.0.4` is confirmed exploitable (SSRF bypass when external DNS returns NXDOMAIN for `localhost`, simulated via `dns.promises` monkey-patching); `dssrf@1.0.5` NOT_EXPLOITED (`dns.lookup` fallback in `resolve_all_records()` resolves via OS resolver). `md-fileserver@1.10.2` is confirmed exploitable (XSS payload passes through `markdown-it` `html:true` with no CSP header); `md-fileserver@1.10.3` NOT_EXPLOITED (Content-Security-Policy header added in `renderRequest()`). Per-CVE evidence is in `real_upstream_case/CVE-2026-{54729,46492}/` (commit `b974add`).
 
 The full written account of both results, alongside the main six-CVE
 catalogue and the hosted-model comparisons below, is
@@ -840,6 +842,8 @@ $LASTEXITCODE: 1
 
 **December 2026 PoC fix.** The hardcoded `169.254.169.254` AWS IMDS target was replaced with a one-shot local TCP callback listener, making the SSRF effect demonstrable without cloud metadata access. The fixed standalone PoC returns `dynamically_confirmed: True`. The multi-model comparison runs are unaffected: those derived exploit results independently, and 13 of 29 model attempts on this CVE confirmed it. See `reports/CVE-2026-54729/` and commit `1b58c89`.
 
+**This case was also validated against the real, pinned-version `dssrf` npm package itself, not a reproduction.** Both the real exploit and the real fix were run against the actual packages (`dssrf@1.0.4` vulnerable, `dssrf@1.0.5` patched), with `dns.promises.resolve4/resolve6/resolveCname` monkey-patched to return empty arrays -- simulating an external-DNS-only condition where the public resolver returns NXDOMAIN for `localhost`. On 1.0.4, `is_url_safe('http://localhost/admin')` returns `true` (SSRF bypass -- the NXDOMAIN path skips the internal-IP check). On 1.0.5, the new `dns.lookup` fallback in `resolve_all_records()` resolves `localhost` via the OS resolver (`/etc/hosts`), returning `127.0.0.1`, and the call correctly returns `false`. Per-CVE evidence is in `real_upstream_case/CVE-2026-54729/` (commit `b974add`).
+
 SSRF is the one class with a genuinely live (not theoretical) bypass
 harness — `ssrf_lab/bypass_analysis.py` runs real code against the real
 `image_loader._resolve_and_check()` validator. 3 of 5 bypass techniques
@@ -868,6 +872,8 @@ deserialization case above).
 [+] EXPLOITED — raw payload reflected in response
 $LASTEXITCODE: 0
 ```
+
+**This case was also validated against the real, pinned-version `md-fileserver` npm package itself, not a reproduction.** Both the real exploit and the real fix were run against the actual packages (`md-fileserver@1.10.2` vulnerable, `md-fileserver@1.10.3` patched). The vulnerable 1.10.2 renders a `<script>` tag from Markdown into the HTML response with no Content-Security-Policy header (EXPLOITED); the patched 1.10.3 adds a CSP header in `renderRequest()` via `lib/utils.js`, blocking script execution via browser policy (NOT_EXPLOITED). Per-CVE evidence is in `real_upstream_case/CVE-2026-46492/` (commit `b974add`).
 
 #### CVE-2026-40248 — Improper Authorization (free5GC UDR)
 
