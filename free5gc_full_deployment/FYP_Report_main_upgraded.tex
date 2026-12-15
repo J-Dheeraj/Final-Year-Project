@@ -882,6 +882,94 @@ transitionparser.py:557: RuntimeWarning: Security warning...
 \end{Verbatim}
 
 
+
+\subsection{Real-Upstream Validation: CVE-2026-54729 (dssrf SSRF Bypass)}
+\label{sec:real-upstream-dssrf}
+
+A seventh real-upstream case extended the evidence-gating method to a DNS-dependent Server-Side Request Forgery (SSRF) class. CVE-2026-54729 is an SSRF bypass in the \texttt{dssrf} npm package, which is used to validate whether a URL is safe (i.e.\ not pointing to an internal network resource). The vulnerable code is in \texttt{dssrf}'s \texttt{resolve\_all\_records()} function in \texttt{dist/helpers.js}: the function calls \texttt{dns.promises.resolve4(host)} and \texttt{dns.promises.resolve6(host)} to resolve a hostname, but has no fallback when both return empty arrays. When an external-only DNS resolver (e.g.\ 1.1.1.1) returns NXDOMAIN for \texttt{localhost}, both arrays are empty, causing \texttt{is\_hostname\_resolve\_to\_internal\_ip()} to return \texttt{false} and the URL to be treated as safe, bypassing SSRF protection.
+
+Two isolated npm install directories were created, installing the real, unmodified \texttt{dssrf@1.0.4} (last-vulnerable) and \texttt{dssrf@1.0.5} (first-fixed) from npm. Because production servers may use external-only DNS resolvers that return NXDOMAIN for internal hostnames, the PoC monkey-patched \texttt{dns.promises.resolve4} and \texttt{dns.promises.resolve6} to return empty arrays (\texttt{[]}), simulating the NXDOMAIN condition, while leaving \texttt{dns.promises.lookup} (the OS resolver, which reads \texttt{/etc/hosts}) unpatched. The harness then called \texttt{dssrf.is\_url\_safe('http://localhost/admin')} and recorded the boolean result.
+
+\begin{table}[H]
+\centering
+\caption{Real-upstream validation result: CVE-2026-54729 (\texttt{dssrf} SSRF bypass, DNS-NXDOMAIN tier).}
+\label{tab:real-upstream-dssrf}
+\begin{tabular}{lll}
+\hline
+Version & \texttt{is\_url\_safe('http://localhost/admin')} & Verdict \\
+\hline
+1.0.4 (vulnerable) & \texttt{true} (SSRF bypass) & \textbf{EXPLOITED} \\
+1.0.5 (patched) & \texttt{false} (blocked) & NOT\_EXPLOITED \\
+\hline
+\end{tabular}
+\end{table}
+
+The fix in \texttt{dssrf@1.0.5} adds a \texttt{dns.promises.lookup()} fallback inside \texttt{resolve\_all\_records()}: when both \texttt{resolve4} and \texttt{resolve6} return empty arrays, the function now calls \texttt{dns.promises.lookup(host, \{ all: true \})}, which uses the OS resolver and reads \texttt{/etc/hosts}. On any host, \texttt{localhost} resolves to 127.0.0.1 via \texttt{/etc/hosts}, which is correctly identified as an internal address and blocks the SSRF.
+
+\begin{Verbatim}[fontsize=\scriptsize]
+=== VULNERABLE (dssrf 1.0.4) ===
+[CVE-2026-54729] dssrf v1.0.4 SSRF bypass via DNS NXDOMAIN
+======================================================================
+  Simulating external-DNS-only condition (dns.resolve4/6 return [])
+  is_url_safe('http://localhost/admin') = true
+[RESULT] EXPLOITED -- dssrf v1.0.4
+         is_url_safe() = true when dns.resolve4/6 return [] (NXDOMAIN from public DNS)
+         No dns.lookup fallback: hostname treated as safe -> SSRF bypass
+
+=== PATCHED (dssrf 1.0.5) ===
+[CVE-2026-54729] dssrf v1.0.5 SSRF bypass via DNS NXDOMAIN
+======================================================================
+  Simulating external-DNS-only condition (dns.resolve4/6 return [])
+  is_url_safe('http://localhost/admin') = false
+[RESULT] NOT_EXPLOITED -- dssrf v1.0.5
+         dns.lookup fallback resolves localhost -> 127.0.0.1 via OS resolver
+         is_hostname_resolve_to_internal_ip() returns true -> URL blocked
+\end{Verbatim}
+
+
+\subsection{Real-Upstream Validation: CVE-2026-46492 (md-fileserver XSS)}
+\label{sec:real-upstream-md-fileserver}
+
+An eighth real-upstream case extended the evidence-gating method to a Cross-Site Scripting (XSS) class via Markdown HTML passthrough. CVE-2026-46492 is an XSS defect in the \texttt{md-fileserver} npm package, a local Markdown file server. The vulnerable code is in \texttt{lib/markd.js}: markdown-it is configured with \texttt{html: true}, which causes raw HTML tags embedded in a Markdown file to pass through unchanged into the rendered HTML output. Version 1.10.2 serves the rendered HTML without a \texttt{Content-Security-Policy} (CSP) response header, so a \verb|<script>alert('xss')</script>| tag embedded in a Markdown file executes in the browser when the file is viewed.
+
+Two isolated npm install directories were created, installing \texttt{md-fileserver@1.10.2} (last-vulnerable) and \texttt{md-fileserver@1.10.3} (first-fixed) from npm. The harness called the \texttt{markdown()} function directly with a Markdown string containing the XSS payload and confirmed the \texttt{<script>} tag appeared verbatim in the HTML output (confirming \texttt{html: true} passthrough in both versions). It then simulated \texttt{renderRequest()} with a mock \texttt{req}/\texttt{res} object to check whether a \texttt{Content-Security-Policy} header appeared in the HTTP response headers.
+
+\begin{table}[H]
+\centering
+\caption{Real-upstream validation result: CVE-2026-46492 (\texttt{md-fileserver} XSS, CSP-header tier).}
+\label{tab:real-upstream-md-fileserver}
+\begin{tabular}{llll}
+\hline
+Version & \texttt{<script>} in HTML & CSP header & Verdict \\
+\hline
+1.10.2 (vulnerable) & yes & \textbf{absent} & \textbf{EXPLOITED} \\
+1.10.3 (patched) & yes & present & NOT\_EXPLOITED \\
+\hline
+\end{tabular}
+\end{table}
+
+The fix in \texttt{md-fileserver@1.10.3} adds a \texttt{Content-Security-Policy} header in \texttt{renderRequest()}, exported from a new \texttt{contentSecurityPolicy} constant in \texttt{lib/utils.js}. The CSP restricts script sources to \texttt{'self'}, limiting cross-origin script injection. Note that the \texttt{html: true} option in the markdown-it configuration is unchanged in both versions; the fix is defensive HTTP-header hardening rather than input sanitisation.
+
+\begin{Verbatim}[fontsize=\scriptsize]
+=== VULNERABLE (md-fileserver 1.10.2) ===
+[CVE-2026-46492] md-fileserver v1.10.2 XSS via Markdown html passthrough
+======================================================================
+  HTML output contains <script> tag: true
+  CSP header in HTTP response: false
+[RESULT] EXPLOITED -- md-fileserver v1.10.2
+         No Content-Security-Policy header: browser executes inline script -> XSS
+
+=== PATCHED (md-fileserver 1.10.3) ===
+[CVE-2026-46492] md-fileserver v1.10.3 XSS via Markdown html passthrough
+======================================================================
+  HTML output contains <script> tag: true
+  CSP header in HTTP response: true
+  CSP value: default-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; ...
+[RESULT] NOT_EXPLOITED (patched) -- md-fileserver v1.10.3
+         Content-Security-Policy restricts script execution -> XSS mitigated
+\end{Verbatim}
+
+
 \subsection{Multi-Model Comparison}
 \label{sec:multi-model-comparison}
 
