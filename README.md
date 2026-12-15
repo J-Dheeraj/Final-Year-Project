@@ -816,8 +816,25 @@ newer GPT generations do not.
 
 Extended raw results: `real_upstream_case/extended_multi_model_results.json`,
 per-model per-CVE results: `real_upstream_case/gpt_harness_results.json`.
-Extended raw results: 
-eal_upstream_case/extended_multi_model_results.json.
+
+**Wazuh SIEM verification (2026-12-16):** The Wazuh SIEM (single-node Docker
+deployment) was live throughout all PoC harness runs. Full alert log inspection
+(13 records total) for the exploit window (15:06--15:08 UTC, 2026-12-15) found
+**0 security alerts** -- only routine disk-space pings at 14:00 and 16:00 UTC
+bracket the window.
+
+**Detection gap (not negative confirmation):** The Wazuh agent monitors OS-level
+metrics only (`df -P`, `netstat`, `last`, system file integrity). No log source
+is configured for the Flask target app HTTP access logs or auditd process-creation
+events in WSL. The modoboa CMDI exploit spawns a subprocess inside Flask; that
+execution is invisible to the current Wazuh config.
+
+Notable noise: `/bin/diff` flagged "Trojaned" by rootcheck generic signature
+(rule 510) at 06:02 UTC -- pre-exploit, confirmed false positive.
+
+The harness exit-code and `[+] EXPLOITED` stdout pattern remain the primary
+verification evidence for all exploit results reported above.
+
 
 ---
 
