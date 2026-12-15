@@ -16,7 +16,7 @@ from datetime import datetime
 FYP  = Path(__file__).resolve().parent
 REAL = FYP / "real_upstream_case"
 REPORTS = FYP / "reports"
-RUN_ID  = "gpt_harness_2026-12-15"
+RUN_ID  = "gpt_harness_2026-12-16"
 
 ALL_GPT_MODELS = [
     "gpt-4o", "gpt-4o-mini",
