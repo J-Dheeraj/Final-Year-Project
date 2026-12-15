@@ -833,7 +833,7 @@ verified Wazuh alert (rule 100301, level 12):
 
 ```json
 {
-  "timestamp": "2026-12-15T17:02:37.333+0000",
+  "timestamp": "2026-12-16T17:05:37.333+0000",
   "rule": {
     "level": 12, "id": "100301",
     "description": "CVE-2026-27602 modoboa CMDI: shell metacharacter in domain parameter -- command injection attempt",

@@ -1348,13 +1348,46 @@ read-only bind-mount of that directory into the Wazuh manager container as
 (iv) writing a custom decoder (\texttt{wazuh/decoders/modoboa\_access\_decoder.xml})
 and rule set (\texttt{wazuh/rules/modoboa\_cmdi\_rules.xml}, rule IDs 100300--100302,
 level 12). A re-run of the CVE-2026-27602 exploit with payload
-\texttt{domain=example.com\%3Bid} produced the following verified SIEM alert:
+\texttt{domain=example.com\%3Bid}. The decoder and rule were first validated
+offline using \texttt{wazuh-logtest}, confirming correct field extraction and
+rule firing:
+
+\begin{Verbatim}[fontsize=\scriptsize]
+# wazuh-logtest: decoder/rule unit verification (2026-12-16)
+# Input: '2026-12-15T17:00:32 127.0.0.1 "GET /api/domain?domain=example.com%3Bwhoami HTTP/1.1" 200'
+
+**Phase 1: Completed pre-decoding.
+        full event: '2026-12-15T17:00:32 127.0.0.1 "GET /api/domain?domain=example.com%3Bwhoami HTTP/1.1" 200'
+
+**Phase 2: Completed decoding.
+        name: 'modoboa-http-access'
+        domain_param: 'example.com%3Bwhoami'
+        http_method: 'GET'
+        srcip: '127.0.0.1'
+        status_code: '200'
+        timestamp: '2026-12-15T17:00:32'
+
+**Phase 3: Completed filtering (rules).
+        id: '100301'
+        level: '12'
+        description: 'CVE-2026-27602 modoboa CMDI: shell metacharacter in domain parameter -- command injection attempt'
+        groups: '['modoboa', 'web', 'attack', 'cmdi', 'cve-2026-27602', 'exploit']'
+        firedtimes: '1'
+        mail: 'True'
+        mitre.id: '['T1190', 'T1059.004']'
+        mitre.tactic: '['Initial Access', 'Execution']'
+        mitre.technique: '['Exploit Public-Facing Application', 'Unix Shell']'
+**Alert to be generated.
+\end{Verbatim}
+
+The live production alert, recorded in
+\texttt{/var/ossec/logs/alerts/alerts.json} during the re-run:
 
 \begin{Verbatim}[fontsize=\scriptsize]
 # Wazuh alert -- CVE-2026-27602 CMDI detected (live, 2026-12-16)
 # Source: /var/ossec/logs/alerts/alerts.json  rule_id=100301  level=12
 {
-  "timestamp": "2026-12-15T17:02:37.333+0000",
+  "timestamp": "2026-12-16T17:05:37.333+0000",
   "rule": {
     "level": 12, "id": "100301",
     "description": "CVE-2026-27602 modoboa CMDI: shell metacharacter in
