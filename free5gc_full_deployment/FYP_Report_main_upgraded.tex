@@ -1310,6 +1310,42 @@ INCOMPATIBLE:  static classifier found no correct endpoint pattern in PoC
 EXPLOITED:     exit_code=0, stdout "[+] EXPLOITED"
 \end{Verbatim}
 
+\textbf{Wazuh SIEM verification (2026-12-16):} The Wazuh SIEM
+(manager + indexer + dashboard, single-node Docker deployment) was operational
+throughout the PoC harness runs. Alert logs were inspected for the
+CVE-2026-27602 exploit window (15:06--15:08 UTC, 2026-12-15) covering both the
+GPT harness run and the Ollama archived runs.
+
+\begin{Verbatim}[fontsize=\scriptsize]
+# Wazuh alert log: 2026-12-15 window covering exploit runs
+# Alert log: /var/ossec/logs/alerts/alerts.log (13 JSON records total)
+# Timestamps in exploit window (14:00-16:00 UTC):
+2026 Dec 15 14:00:32 (LAPTOP-B1OVIPRN) any->df -P
+  Rule 531 (level 7): Partition usage reached 100%
+2026 Dec 15 16:00:33 (LAPTOP-B1OVIPRN) any->df -P
+  Rule 531 (level 7): Partition usage reached 100%
+# Result: 0 security alerts during the 15:06-15:08 UTC exploit window
+
+# Pre-exploit false positive (unrelated to PoC runs):
+2026 Dec 15 06:02:43 (LAPTOP-B1OVIPRN)
+  Rule 510 (level 7): "Trojaned version of file '/bin/diff' detected.
+  Signature: 'bash|^/bin/sh|file\.h|proc\.h|/dev/[^n]|^/bin/.*sh' (Generic)"
+  --> FALSE POSITIVE: standard GNU diff binary matches generic signature
+\end{Verbatim}
+
+The absence of exploit-related alerts is a \textbf{detection gap}, not a negative
+exploit result. The Wazuh agent monitors OS-level metrics only: disk usage
+(\texttt{df -P} every 360 s), network ports (\texttt{netstat}), login history
+(\texttt{last}), and file integrity of system paths. No log source is configured
+for the Flask-based target application HTTP access logs or for
+\texttt{auditd}/process-creation events in the WSL environment where the target
+apps execute. The modoboa CMDI exploit (CVE-2026-27602) spawns a subprocess
+inside the Flask process; this subprocess creation and its network activity are
+invisible to the current Wazuh configuration. Adding the target app's stdout log
+or \texttt{auditd} \texttt{EXECVE} records as a monitored log source would enable
+detection. The harness's own exit-code and stdout pattern (\texttt{[+] EXPLOITED})
+remains the primary evidence for all results reported above.
+
 Evidence from execution logs confirming stub-endpoint incompatibility:
 
 \begin{Verbatim}[fontsize=\scriptsize]
