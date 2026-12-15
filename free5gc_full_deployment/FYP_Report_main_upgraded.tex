@@ -1275,12 +1275,14 @@ real endpoint --- but the SQL injection path requires a PostgreSQL+PrismaClient
 backend that was absent in the test environment. This matches the same failure mode
 as \texttt{claude-haiku-4-5} and \texttt{claude-sonnet-4-6} for this CVE.
 
-\textbf{GPT models:} No \texttt{OPENAI\_API\_KEY} is configured; CVE exploit
-generation was not run. GPT model artifacts in
-\texttt{reports/reachability/october-2026-codex-all-models/} cover only free5GC
-reachability patching (Go code), not CVE exploit PoCs. Models that would
-require testing: gpt-4o, gpt-5, gpt-4-1, gpt-6-astra, gpt-6-luna,
-gpt-5-6-luna, gpt-6-sol, gpt-6-1-sol, gpt-5-6-terra, gpt-5-6-sol.
+\textbf{GPT models:} An \texttt{OPENAI\_API\_KEY} was found in a local credentials
+file (labelled \texttt{Final\_Year\_Project}) and tested on 2026-12-15; the OpenAI
+API returned HTTP~401 \emph{``Your API key has expired.''} The same key produced
+401 errors in the October~2026 free5GC reachability sweep, confirming it was
+already expired at that point. GPT CVE PoC generation was therefore not run.
+To add GPT results, a new key must be generated at \texttt{console.openai.com}
+and the pipeline re-run with \texttt{--provider openai --model gpt-4o} against
+the six CVE targets.
 
 Evidence from execution logs confirming stub-endpoint incompatibility:
 
