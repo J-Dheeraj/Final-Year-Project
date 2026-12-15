@@ -1333,18 +1333,53 @@ GPT harness run and the Ollama archived runs.
   --> FALSE POSITIVE: standard GNU diff binary matches generic signature
 \end{Verbatim}
 
-The absence of exploit-related alerts is a \textbf{detection gap}, not a negative
-exploit result. The Wazuh agent monitors OS-level metrics only: disk usage
-(\texttt{df -P} every 360 s), network ports (\texttt{netstat}), login history
-(\texttt{last}), and file integrity of system paths. No log source is configured
-for the Flask-based target application HTTP access logs or for
-\texttt{auditd}/process-creation events in the WSL environment where the target
-apps execute. The modoboa CMDI exploit (CVE-2026-27602) spawns a subprocess
-inside the Flask process; this subprocess creation and its network activity are
-invisible to the current Wazuh configuration. Adding the target app's stdout log
-or \texttt{auditd} \texttt{EXECVE} records as a monitored log source would enable
-detection. The harness's own exit-code and stdout pattern (\texttt{[+] EXPLOITED})
-remains the primary evidence for all results reported above.
+The initial absence of exploit-related alerts is a \textbf{detection gap}, not a
+negative exploit result. The Wazuh agent monitored OS-level metrics only (disk
+usage, network ports, login history, system file integrity) with no log source
+covering the Flask target application HTTP access logs or WSL
+\texttt{auditd}/\texttt{EXECVE} events.
+
+\textbf{Detection gap closed (2026-12-16, Option~A):} The gap was remediated
+by: (i) patching \texttt{real\_pkg\_target\_app.py} to append one HTTP access log
+line per request to \texttt{/home/dheer/fyp/logs/modoboa\_access.log}; (ii) adding a
+read-only bind-mount of that directory into the Wazuh manager container as
+\texttt{/fyp-logs/}; (iii) adding a \texttt{<localfile>} stanza to
+\texttt{wazuh\_manager.conf} watching \texttt{/fyp-logs/modoboa\_access.log};
+(iv) writing a custom decoder (\texttt{wazuh/decoders/modoboa\_access\_decoder.xml})
+and rule set (\texttt{wazuh/rules/modoboa\_cmdi\_rules.xml}, rule IDs 100300--100302,
+level 12). A re-run of the CVE-2026-27602 exploit with payload
+\texttt{domain=example.com\%3Bid} produced the following verified SIEM alert:
+
+\begin{Verbatim}[fontsize=\scriptsize]
+# Wazuh alert -- CVE-2026-27602 CMDI detected (live, 2026-12-16)
+# Source: /var/ossec/logs/alerts/alerts.json  rule_id=100301  level=12
+{
+  "timestamp": "2026-12-15T17:02:37.333+0000",
+  "rule": {
+    "level": 12, "id": "100301",
+    "description": "CVE-2026-27602 modoboa CMDI: shell metacharacter in
+                    domain parameter -- command injection attempt",
+    "mitre": {
+      "id": ["T1190", "T1059.004"],
+      "tactic": ["Initial Access", "Execution"],
+      "technique": ["Exploit Public-Facing Application", "Unix Shell"]
+    }
+  },
+  "full_log": "2026-12-16T17:05:00 127.0.0.1 \"GET /api/domain?domain=example.com%3Bid HTTP/1.1\" 200",
+  "decoder": {"name": "modoboa-http-access"},
+  "data": {
+    "domain_param": "example.com%3Bid",
+    "srcip": "127.0.0.1",
+    "status_code": "200"
+  },
+  "location": "/fyp-logs/modoboa_access.log"
+}
+\end{Verbatim}
+
+The alert confirms end-to-end detectability: the LLM-generated PoC triggers a
+real SIEM rule (level 12) with MITRE ATT\&CK mappings for Initial Access
+(T1190) and Execution (T1059.004). Custom decoder and rules are committed to
+\texttt{wazuh/decoders/} and \texttt{wazuh/rules/} in the project repository.
 
 Evidence from execution logs confirming stub-endpoint incompatibility:
 

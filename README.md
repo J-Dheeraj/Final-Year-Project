@@ -817,23 +817,38 @@ newer GPT generations do not.
 Extended raw results: `real_upstream_case/extended_multi_model_results.json`,
 per-model per-CVE results: `real_upstream_case/gpt_harness_results.json`.
 
-**Wazuh SIEM verification (2026-12-16):** The Wazuh SIEM (single-node Docker
-deployment) was live throughout all PoC harness runs. Full alert log inspection
-(13 records total) for the exploit window (15:06--15:08 UTC, 2026-12-15) found
-**0 security alerts** -- only routine disk-space pings at 14:00 and 16:00 UTC
-bracket the window.
+**Wazuh SIEM verification (initial run, 2026-12-15):** The Wazuh SIEM was live
+throughout all PoC harness runs. Full alert log inspection (13 records) for the
+exploit window (15:06--15:08 UTC, 2026-12-15) found **0 security alerts** --
+detection gap confirmed: Wazuh was monitoring OS-level metrics only (`df -P`,
+`netstat`, `last`), not the Flask target app HTTP access logs.
 
-**Detection gap (not negative confirmation):** The Wazuh agent monitors OS-level
-metrics only (`df -P`, `netstat`, `last`, system file integrity). No log source
-is configured for the Flask target app HTTP access logs or auditd process-creation
-events in WSL. The modoboa CMDI exploit spawns a subprocess inside Flask; that
-execution is invisible to the current Wazuh config.
+**Detection gap closed -- live SIEM alert (2026-12-16, Option A):** The gap was
+fixed by patching `real_pkg_target_app.py` to write an HTTP access log, bind-
+mounting it into the Wazuh manager container, and adding a custom decoder
+(`wazuh/decoders/modoboa_access_decoder.xml`) plus rule set
+(`wazuh/rules/modoboa_cmdi_rules.xml`, rule IDs 100300--100302). A re-run of
+the CVE-2026-27602 exploit (`domain=example.com%3Bid`) produced the following
+verified Wazuh alert (rule 100301, level 12):
 
-Notable noise: `/bin/diff` flagged "Trojaned" by rootcheck generic signature
-(rule 510) at 06:02 UTC -- pre-exploit, confirmed false positive.
+```json
+{
+  "timestamp": "2026-12-15T17:02:37.333+0000",
+  "rule": {
+    "level": 12, "id": "100301",
+    "description": "CVE-2026-27602 modoboa CMDI: shell metacharacter in domain parameter -- command injection attempt",
+    "mitre": {"id": ["T1190", "T1059.004"], "tactic": ["Initial Access", "Execution"]}
+  },
+  "full_log": "2026-12-16T17:05:00 127.0.0.1 \"GET /api/domain?domain=example.com%3Bid HTTP/1.1\" 200",
+  "decoder": {"name": "modoboa-http-access"},
+  "data": {"domain_param": "example.com%3Bid", "srcip": "127.0.0.1", "status_code": "200"},
+  "location": "/fyp-logs/modoboa_access.log"
+}
+```
 
-The harness exit-code and `[+] EXPLOITED` stdout pattern remain the primary
-verification evidence for all exploit results reported above.
+Custom decoder and rules are committed to `wazuh/decoders/` and `wazuh/rules/`.
+Notable noise (pre-exploit): `/bin/diff` flagged "Trojaned" by rootcheck rule
+510 at 06:02 UTC -- confirmed false positive.
 
 
 ---

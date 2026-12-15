@@ -1,0 +1,12 @@
+<!-- Decoder for CVE-2026-27602 modoboa HTTP access log
+     Log format (written by real_pkg_target_app.py after_request hook):
+       2026-12-16T15:06:23 127.0.0.1 "GET /api/domain?domain=foo;id HTTP/1.1" 200
+-->
+
+<decoder name="modoboa-http-access">
+  <!-- Only activate for requests hitting the vulnerable endpoint -->
+  <prematch type="pcre2">/api/domain\?domain=</prematch>
+  <!-- Extract: timestamp, srcip, http_method, domain_param, status_code -->
+  <regex type="pcre2">^(\S+) (\S+) "(\w+) /api/domain\?domain=([^"\s?]+)[^"]*" (\d+)</regex>
+  <order>timestamp,srcip,http_method,domain_param,status_code</order>
+</decoder>
