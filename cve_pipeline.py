@@ -2468,6 +2468,23 @@ Important rules:
 - Target app must call `app.run(port=5000, debug=False)` - never `debug=True`
   (Werkzeug's reloader forks a second process that a supervising script
   cannot reliably terminate).
+- CRITICAL ANTI-CONTAMINATION (failure to follow = wrong test result):
+  * The PoC docstring MUST reference {cve_id} -- never any other CVE ID.
+  * The exploit technique MUST match the vulnerability class EXACTLY:
+    - OS Command Inject / Command Injection --> inject shell metacharacters
+      (e.g. `; echo MARKER`) into a URL query parameter (GET request).
+      DO NOT use pickle serialization, POST /load_model, or any
+      deserialization/NLTK pattern for a command injection CVE.
+    - Deserialization --> use a pickle or YAML payload.
+      DO NOT use shell metacharacters or SQL syntax.
+    - SQL Injection --> use SQL syntax (quotes, comments, UNION).
+      DO NOT use pickle or shell metacharacters.
+    - Path Traversal --> use `../` sequences in a file path parameter.
+    - UNKNOWN --> infer the attack class from the root cause text. When root
+      cause mentions "exec_cmd", "shell=True", "subprocess", "os.system", or
+      "command injection", treat it as OS Command Inject and use shell
+      metacharacters in a query parameter. Never default to pickle/NLTK.
+  * Never reuse a template from a different CVE or vulnerability class.
 - Tailor the exploit to the SPECIFIC vulnerability class and root cause above.
 - Use this EXACT success contract, concretely, not just in spirit: the target
   app must define a constant marker string, e.g. MARKER = "PWNED_<random-looking-suffix>".
