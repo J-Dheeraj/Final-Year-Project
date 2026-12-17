@@ -1,7 +1,6 @@
 """Audit archived experiment reports offline, from the repository root.
 
-Use --experiment reports/NAME to select one cohort. Without it all listed
-roots must exist. Each root holds MODEL/CVE-ID.json files. Only discovered
+Use --experiment reports/NAME to select one cohort. Defaults cover the two September comparison cohorts. Each root holds MODEL/CVE-ID.json files. Only discovered
 models and the six study CVEs are included. Check the expected model list
 separately. Observed means a parseable record with a boolean confirmation flag,
 not proof of completion. Verdict strings are preserved as recorded.
@@ -23,8 +22,6 @@ from study_reporting import report_input
 REPORT_ROOTS = [
     "reports/multi_model_comparison_2026-09-23",
     "reports/model_comparison_pilot_2026-09-25",
-    "reports/llm_catalog_run_2026-09-24_round5",
-    "reports/delta_harness2_2026-12-14",
 ]
 CVE_IDS = {
     "CVE-2026-23949", "CVE-2026-27602", "CVE-2026-42208",
@@ -42,7 +39,9 @@ def observation(path):
     issues = []
     for field, stage in (("advisory", "advisory"), ("analysis", "analysis"), ("ssrf_probe", "probe")):
         if field in doc and doc[field] is not None:
-            report_input(doc[field], stage, issues)
+            parsed = report_input(doc[field], stage, issues)
+            if parsed.get("cve_id", path.stem) != path.stem:
+                issues.append(f"{stage}: conflicting CVE ID")
     if issues:
         raise ValueError(f"{path}: {', '.join(issues)}")
     data = doc.get("exploit_artifacts", doc)
@@ -51,12 +50,31 @@ def observation(path):
         raise ValueError(f"{path}: missing or invalid confirmation flag")
     if data.get("cve_id", path.stem) != path.stem:
         raise ValueError(f"{path}: conflicting nested CVE ID")
+    for record in (doc, data):
+        model = record.get("generation_model")
+        if model is not None and (not isinstance(model, str) or
+                                  model.replace(":", "_") != path.parent.name.replace(":", "_")):
+            raise ValueError(f"{path}: model identity mismatch")
+        if record.get("stages_failed"):
+            raise ValueError(f"{path}: failed stages")
     if doc.get("errors"):
         raise ValueError(f"{path}: unresolved report errors")
     verdict = data.get("patch_verdict")
     if verdict is not None and not isinstance(verdict, str):
         raise ValueError(f"{path}: invalid patch verdict")
-    return dict(source=path.as_posix(), sha256=hashlib.sha256(raw).hexdigest(),
+    attempted, validated = data.get("patch_attempted"), data.get("patch_validated")
+    if any(v is not None and type(v) is not bool for v in (attempted, validated)):
+        raise ValueError(f"{path}: invalid patch flag")
+    if validated is True and attempted is not True:
+        raise ValueError(f"{path}: validation without attempt")
+    if verdict in ("confirmed_fix", "heuristic_fix_screened") and attempted is not True:
+        raise ValueError(f"{path}: positive verdict without attempt")
+    if verdict == "confirmed_fix" and validated is not True:
+        raise ValueError(f"{path}: unsupported confirmed fix")
+    review = validated is True and verdict not in ("confirmed_fix", "heuristic_fix_screened")
+    return dict(attempted=attempted, validated=validated, review_required=review,
+                pipeline_id=doc.get("pipeline_id"), run_id=doc.get("run_id"),
+                collected=doc.get("generated_at"), source=path.as_posix(), sha256=hashlib.sha256(raw).hexdigest(),
                 confirmed=data["dynamically_confirmed"], verdict=verdict or "unreported")
 
 
@@ -88,7 +106,7 @@ def audit(root, expected=()):
         extra = sorted(models.keys() - set(expected))
         if missing or extra:
             raise ValueError(f"{root}: missing models {missing}, unexpected models {extra}")
-    return dict(schema_version=1, experiment=root.as_posix(), models=models)
+    return dict(schema_version=2, experiment=root.as_posix(), models=models)
 
 
 def wilson(successes, n):
@@ -106,7 +124,10 @@ def table(report):
     print("|---|---|---|---|---|---|---|---|")
     for name, row in report["models"].items():
         n, total, yes = row["observed"], row["planned"], row["confirmed"]
+        flagged = [k for k, v in row["cases"].items() if v["review_required"]]
         counts = ", ".join(f"{k}={v}" for k, v in sorted(row["verdicts"].items()))
+        if flagged:
+            counts += " (review " + ", ".join(flagged) + ")"
         missing = ", ".join(row["missing"]) or "none"
         unknown = ", ".join(row.get("indeterminate", [])) or "none"
         rate = interval = "N/A"
@@ -134,6 +155,9 @@ def main():
         reports = [audit(root, args.expect_model) for root in roots]
         if args.require_complete:
             for name, row in reports[0]["models"].items():
+                for case, entry in row["cases"].items():
+                    if entry["review_required"]:
+                        parser.error(f"{name}/{case}: inconsistent validation fields")
                 if row.get("indeterminate"):
                     parser.error(f"{name}: indeterminate {row['indeterminate']}")
                 if row["missing"]:
