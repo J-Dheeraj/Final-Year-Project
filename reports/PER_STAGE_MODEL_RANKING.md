@@ -71,49 +71,8 @@ which already had independent results for this CVE (13/29 confirmed across all m
 
 ## Delta Run: Stage 3.7 Harness2 PPC (2026-12-14)
 
-**Run**: delta_harness2_2026-12-14 — 6 Claude models x 6 CVEs = 36 pairs  
-**New data**: Stage 3.7 Harness2 Propose-Probe-Compose (PPC) refinement cycle  
-**Cache**: Stages 1-3 shared across models (advisory/analysis/vuln_probe)
+**Evidence review pending.** The December design has 36 planned model–CVE pairs. The archived README reports 35 confirmations and the ranking report claims 36. They disagree on Sonnet 5 (5/6 versus 6/6). The patch table identifies one missing Haiku record for CVE-2026-54729. The four reported Haiku screens correspond to 4/5 observed and 4/6 planned if that omission is correct. A screen alone cannot establish a confirmed fix.
 
-### Stage 3.5+3.7 Confirmed (with Harness2 PPC refinement)
+The original [README](https://github.com/J-Dheeraj/Final-Year-Project/blob/2536ebe/README.md#L695-L721) and [ranking tables](https://github.com/J-Dheeraj/Final-Year-Project/blob/2536ebe/reports/PER_STAGE_MODEL_RANKING.md#L72-L119) preserve both accounts. Withhold the overall rate and model comparisons until a case-level inventory reconciles the missing record, verdicts and run identities. September results belong to separate cohorts.
 
-| Model | Confirmed/6 | Refines | Notes |
-|-------|-------------|---------|-------|
-| claude-haiku-4-5 | 6/6 | 2 | 2 refines on CVE-2026-78683 only |
-| claude-sonnet-4-6 | 6/6 | 2 | 1 refine each on 54729, 78683 |
-| claude-sonnet-5 | 6/6 | 5 | 1 refine on 5 of 6 CVEs |
-| claude-opus-4-6 | 6/6 | 5 | 1 refine on 5 of 6 CVEs |
-| claude-opus-4-7 | 6/6 | 5 | 1 refine on 5 of 6 CVEs |
-| claude-opus-4-8 | 6/6 | 5 | 1 refine on 5 of 6 CVEs |
-
-**All 6 Claude models: 6/6 confirmed (100%)** — Stage 3.7 PPC refinement allows
-haiku and sonnet to reach parity with opus on Stage 3.5 confirmation rate.
-
-### Stage 3.8 Patch Verdicts (delta run)
-
-| Model | Runs | heuristic_fix_screened | not_blocked | no_patch |
-|-------|------|------------------------|-------------|----------|
-| claude-haiku-4-5 | 5* | 4/5 | 1/5 | 0 |
-| claude-sonnet-4-6 | 6 | 3/6 | 0 | 3/6 |
-| claude-opus-4-6 | 6 | 0 | 0 | 6/6 |
-| claude-opus-4-7 | 6 | 0 | 0 | 6/6 |
-| claude-opus-4-8 | 6 | 0 | 0 | 6/6 |
-| claude-sonnet-5 | 6 | 0 | 0 | 6/6 |
-
-*haiku: CVE-2026-54729 (SSRF) run absent from delta set; 5 runs completed.
-
-Note: `heuristic_fix_screened` = patch generated and blocks exploit via heuristic check,
-but Stage 3.8 re-execution did not produce a full `confirmed_fix` verdict.
-Opus and sonnet-5 models produced no patch in this run (patch step skipped by those models).
-
-### Wazuh Cross-Reference (delta run)
-
-- Pipeline JSON: 36/36 confirmed
-- Pipeline log: 13 Stage-3.6 OK events, 23 Stage-3.7 refinement lines (MATCH)
-- Wazuh indexer today: 549 total alerts, 0 pipeline-specific alerts
-- Status: pipeline.log watcher active but custom rules need tuning to surface as alerts
-
-### Data sources updated
-
-- reports/delta_harness2_2026-12-14 (6 Claude models, Stage 3.7 Harness2 data)
-- Total: 120 JSON reports across all runs
+The recorded 13 stage events and 23 refinement log lines do not establish 36 unique completed observations. Match each event to its run ID before counting it.
