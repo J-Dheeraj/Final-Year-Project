@@ -694,31 +694,9 @@ stronger standard, with exact expected content checked on both sides.
 
 ### Stage 3.7 Harness2 delta run (December 2026)
 
-A follow-on evaluation against the same six CVEs and six Claude model snapshots as the
-36-run hosted-Claude comparison, run 2026-12-14. All 35/35 runs attempted were dynamically
-confirmed (CVE-2026-54729 SSRF was excluded from the hosted run, hence 35 not 36). The
-Harness2 Propose-Probe-Compose (PPC) cycle (Xu et al. arXiv:2610.14224) generated K=3
-candidate exploit revisions per failure before escalating.
+**Evidence review pending.** The December design has 36 planned model–CVE pairs. The archived README reports 35 confirmations and the ranking report claims 36. They disagree on Sonnet 5 (5/6 versus 6/6). The patch table identifies one missing Haiku record for CVE-2026-54729. The four reported Haiku screens correspond to 4/5 observed and 4/6 planned if that omission is correct. A screen alone cannot establish a confirmed fix.
 
-| Model | Exploits confirmed | Stage 3.7 PPC refinements |
-|---|---|---|
-| `claude-haiku-4-5` | 6/6 | 2 |
-| `claude-sonnet-4-6` | 6/6 | 2 |
-| `claude-sonnet-5` | 5/6 | 5 |
-| `claude-opus-4-6` | 6/6 | 5 |
-| `claude-opus-4-7` | 6/6 | 5 |
-| `claude-opus-4-8` | 6/6 | 5 |
-
-Stage 3.8 patch verdicts from the same run: `haiku-4-5` screened 4/6 (`heuristic_fix_screened`),
-`sonnet-4-6` screened 3/6, all four Opus/Sonnet-5 models produced no patch output for all 6 CVEs.
-All 8 local Ollama models (48 runs from the earlier comparison) produced 0 patches.
-
-**Per-stage model ranking synthesis:**
-- **Stage 3.5 (exploit generation):** `qwen2.5-coder:7b` leads local models at 5/6; all 6 hosted Claude models at 6/6.
-- **Stage 3.8 (patch generation):** `haiku-4-5` best at 5/6 `heuristic_fix_screened`; all 8 local models 0/48.
-- **Cost:** Haiku 4.5 delivered equal or better results at reported 20-42% of the cost of the other five Claude snapshots.
-
-Full raw JSON reports: `reports/delta_harness2_2026-12-14/`. See also Section 4.2 of the thesis (`FYP_Report_main_upgraded.tex`).
+The original [README](https://github.com/J-Dheeraj/Final-Year-Project/blob/2536ebe/README.md#L695-L721) and [ranking tables](https://github.com/J-Dheeraj/Final-Year-Project/blob/2536ebe/reports/PER_STAGE_MODEL_RANKING.md#L72-L119) preserve both accounts. Withhold the overall rate and model comparisons until a case-level inventory reconciles the missing record, verdicts and run identities. September results belong to separate cohorts.
 
 ---
 
