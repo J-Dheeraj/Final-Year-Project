@@ -57,3 +57,14 @@ class ArchiveTests(unittest.TestCase):
             self.skipTest("symlinks unavailable")
         with self.assertRaisesRegex(ValueError, "linked"):
             inventory(self.root)
+
+    def test_references(self):
+        import json
+        for name in ["missing", "../escape", "/outside", "C:/file"]:
+            self.manifest.write_text(json.dumps(dict(run_id="r", cve_id="CVE-2026-12345",
+                                                     artifacts={"log": name})))
+            with self.assertRaises(ValueError):
+                inventory(self.root)
+        self.manifest.write_text('{"run_id":"r","cve_id":"CVE-2026-12345","artifacts":{"log":"log"}}')
+        (self.root / "log").touch()
+        self.assertIn("log", inventory(self.root)["sha256"])
