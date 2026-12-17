@@ -15,8 +15,9 @@ from collections import Counter
 import hashlib
 import json
 import math
-from tempfile import NamedTemporaryFile
 from pathlib import Path
+
+from evidence_io import read_json, save_inventory
 
 REPORT_ROOTS = [
     "reports/multi_model_comparison_2026-09-23",
@@ -28,22 +29,6 @@ CVE_IDS = {
     "CVE-2026-23949", "CVE-2026-27602", "CVE-2026-42208",
     "CVE-2026-46492", "CVE-2026-54729", "CVE-2026-78683",
 }
-
-
-def unique_keys(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"duplicate JSON field {key!r}")
-        result[key] = value
-    return result
-
-
-def read_json(raw, path):
-    try:
-        return json.loads(raw, object_pairs_hook=unique_keys)
-    except ValueError as exc:
-        raise ValueError(f"{path}: {exc}") from exc
 
 
 def observation(path):
@@ -102,24 +87,6 @@ def wilson(successes, n):
     center = successes + z*z/2
     margin = z * math.sqrt(n*p*(1-p) + z*z/4)
     return max(0, (center-margin)/(n+z*z)), min(1, (center+margin)/(n+z*z))
-
-
-def save_inventory(path, reports):
-    """Publish only complete inventories, never overwrite an existing baseline."""
-    import os
-
-    payload = json.dumps(reports, indent=2, sort_keys=True, allow_nan=False) + "\n"
-    tmp = NamedTemporaryFile(dir=path.parent, delete=False)
-    temp = Path(tmp.name)
-    try:
-        with tmp:
-            tmp.write(payload.encode("utf-8"))
-        if os.name == "nt":
-            temp.rename(path)  # Windows rename refuses an existing destination.
-        else:
-            os.link(temp, path)
-    finally:
-        temp.unlink(missing_ok=True)
 
 
 def table(report):
