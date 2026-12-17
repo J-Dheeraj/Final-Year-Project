@@ -104,3 +104,25 @@ class EvidenceTests(unittest.TestCase):
         self.assertAlmostEqual(wilson(6, 6)[0], 0.6097, places=4)
         self.assertAlmostEqual(wilson(0, 6)[1], 0.3903, places=4)
         self.assertAlmostEqual(wilson(4, 6)[0], 0.30, places=2)
+
+    def test_legacy_null_is_neither_false_nor_missing(self):
+        from scan_results import table
+        self.file.write_text('{"exploit_artifacts":{"dynamically_confirmed":null}}')
+        report = audit(self.root)
+        row = report["models"]["model"]
+        self.assertEqual(row["indeterminate"], [self.file.stem])
+        self.assertEqual(row["observed"], 0)
+        self.assertEqual(len(row["missing"]), 5)
+        with patch("builtins.print") as output:
+            table(report)
+        self.assertIn("N/A", output.call_args.args[0])
+
+    def test_strict_mode_rejects_nulls(self):
+        from scan_results import CVE_IDS
+        for case in CVE_IDS:
+            (self.folder / (case + ".json")).write_text('{"dynamically_confirmed":null}')
+        with patch("sys.argv", ["scan_results.py", "--experiment", str(self.root),
+                                "--expect-model", "model", "--require-complete"]):
+            with self.assertRaises(SystemExit) as result:
+                main()
+        self.assertEqual(result.exception.code, 2)
