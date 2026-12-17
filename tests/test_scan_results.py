@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scan_results import audit, main
+from scan_results import audit, main, save_inventory, wilson
 
 
 class EvidenceTests(unittest.TestCase):
@@ -59,3 +59,48 @@ class EvidenceTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as result:
                 main()
         self.assertEqual(result.exception.code, 2)
+
+    def test_duplicate_fields(self):
+        self.file.write_text('{"dynamically_confirmed":false,"dynamically_confirmed":true}')
+        with self.assertRaisesRegex(ValueError, "duplicate JSON field"):
+            audit(self.root)
+
+    def test_nested_identity(self):
+        self.file.write_text(json.dumps({"exploit_artifacts": {
+            "cve_id": "wrong", "dynamically_confirmed": True}}))
+        with self.assertRaisesRegex(ValueError, "nested CVE ID"):
+            audit(self.root)
+
+    def test_report_errors(self):
+        self.file.write_text('{"dynamically_confirmed":true,"errors":["timeout"]}')
+        with self.assertRaisesRegex(ValueError, "unresolved"):
+            audit(self.root)
+
+    def test_expected_roster(self):
+        with self.assertRaisesRegex(ValueError, "missing models"):
+            audit(self.root, ["model", "absent"])
+        with self.assertRaisesRegex(ValueError, "unexpected models"):
+            audit(self.root, ["other"])
+
+    def test_incomplete_cohort_cannot_publish_strict_inventory(self):
+        dest = self.root / "new.json"
+        with patch("sys.argv", ["scan_results.py", "--experiment", str(self.root),
+                                "--expect-model", "model", "--require-complete", "--save", str(dest)]):
+            with self.assertRaises(SystemExit) as result:
+                main()
+        self.assertEqual(result.exception.code, 2)
+        self.assertFalse(dest.exists())
+
+    def test_preserve_inventory(self):
+        dest = self.root / "baseline.json"
+        original = [audit(self.root)]
+        save_inventory(dest, original)
+        with self.assertRaises(FileExistsError):
+            save_inventory(dest, [])
+        self.assertEqual(json.loads(dest.read_bytes()), original)
+        self.assertEqual(set(self.root.iterdir()), {self.folder, dest})
+
+    def test_wilson_bounds(self):
+        self.assertAlmostEqual(wilson(6, 6)[0], 0.6097, places=4)
+        self.assertAlmostEqual(wilson(0, 6)[1], 0.3903, places=4)
+        self.assertAlmostEqual(wilson(4, 6)[0], 0.30, places=2)
