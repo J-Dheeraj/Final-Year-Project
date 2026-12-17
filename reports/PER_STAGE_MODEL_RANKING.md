@@ -34,27 +34,17 @@ Generated: 2026-12-14 from 84 existing reports (14 models x 6 CVEs)
 | 4 | claude-opus-4-6 | 4/6 | 0 | Expensive |
 | 4 | claude-sonnet-4-6 | 4/6 | 1 | Mid |
 | 4 | claude-sonnet-5 | 4/6 | 0 | Mid |
-| 7 | (all 8 local models) | 0/6 | — | Free |
 
-**Best cost-to-fix ratio**: claude-haiku-4-5 (5/6 at lowest Claude price)
-**Local models**: 0/48 patch validations — cannot patch reliably at all
+**September evidence audit.** Across 48 local records, 17 confirmation flags are true, 22 false and 9 null. That gives 17/39 among recorded binary outcomes and 17/48 across planned pairs. Of the 48 records, 17 have `patch_attempted=true` and all 17 record `patch_validated=false`. The other 31 have no attempt. No local record contains a patch verdict. Thus 0/17 attempts passed this check. The data do not establish that all 48 attempts failed.
 
-## Key Finding for Showcase
+The hosted cohort contains 27 historical `confirmed_fix` labels, eight `not_blocked` labels and one `inconclusive_crash`. These are recorded labels under the September protocol. They do not establish independent validation or equivalence to later screening criteria.
 
-Local models are viable for Stage 3.5 exploit confirmation (qwen2.5-coder:7b: 5/6)
-but completely fail at Stage 3.8 patch generation (0/48 across all 8 models).
+## September source inventory
 
-Recommended pipeline split:
-- Stage 3.5: qwen2.5-coder:7b (free, 5/6 confirmation rate)
-- Stage 3.8: claude-haiku-4-5 (cheapest cloud, best confirmed_fix rate)
+- reports/multi_model_comparison_2026-09-23 (48 local records)
+- reports/model_comparison_pilot_2026-09-25 (36 hosted records)
 
-## Data sources
-
-- reports/multi_model_comparison_2026-09-23 (8 Ollama models)
-- reports/model_comparison_pilot_2026-09-25 (6 Claude models)
-- reports/llm_catalog_run_2026-09-24_round5 (combined)
-
-Total: 84 JSON reports, 6 CVEs each
+The audit checked 84 model–case paths at [f546793](https://github.com/J-Dheeraj/Final-Year-Project/tree/f546793/reports). Each report's CVE identifier matched its filename. The separate catalogue run is excluded from this count.
 
 ## Errata
 
