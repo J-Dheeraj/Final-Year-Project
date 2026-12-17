@@ -49,7 +49,10 @@ def assemble_report(deps, advisory_json, analysis_json, ssrf_probe_json):
     pkg   = advisory.get("package_name",  "unknown package")
     eco   = advisory.get("ecosystem",     "unknown ecosystem")
     vcls  = analysis.get("vulnerability_class", "unknown vulnerability class")
-    sev   = advisory.get("severity",      risk)
+    sev = risk
+    supplied = advisory.get("severity")
+    if supplied and str(supplied).upper() != risk:
+        issues.append("advisory: supplied severity differs from score classification")
     aff   = advisory.get("affected_versions", [])
     pat   = advisory.get("patched_versions",  [])
     probe_line = ""
