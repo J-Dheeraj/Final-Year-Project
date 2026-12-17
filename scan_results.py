@@ -18,6 +18,7 @@ import math
 from pathlib import Path
 
 from evidence_io import read_json, save_inventory
+from study_reporting import report_input
 
 REPORT_ROOTS = [
     "reports/multi_model_comparison_2026-09-23",
@@ -38,6 +39,12 @@ def observation(path):
         raise ValueError(f"{path}: expected a JSON object")
     if doc.get("cve_id", path.stem) != path.stem:
         raise ValueError(f"{path}: conflicting CVE ID")
+    issues = []
+    for field, stage in (("advisory", "advisory"), ("analysis", "analysis"), ("ssrf_probe", "probe")):
+        if field in doc and doc[field] is not None:
+            report_input(doc[field], stage, issues)
+    if issues:
+        raise ValueError(f"{path}: {', '.join(issues)}")
     data = doc.get("exploit_artifacts", doc)
     if not isinstance(data, dict) or "dynamically_confirmed" not in data or (
             data["dynamically_confirmed"] is not None and type(data["dynamically_confirmed"]) is not bool):
