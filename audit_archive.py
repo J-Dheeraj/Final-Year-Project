@@ -10,6 +10,7 @@ from evidence_io import read_json, save_inventory
 def inventory(root):
     files = {}
     runs = {}
+    references = set()
 
     def visit(folder):
         for path in sorted(folder.iterdir()):
@@ -35,6 +36,17 @@ def inventory(root):
                 raise ValueError(f"{path}: invalid CVE ID")
             if not isinstance(run, str) or not run.strip():
                 raise ValueError(f"{path}: missing run ID")
+            artifacts = doc.get("artifacts", {})
+            if not isinstance(artifacts, dict):
+                raise ValueError(f"{path}: invalid artifact map")
+            for field, value in artifacts.items():
+                if value is None:
+                    continue
+                if not isinstance(value, str) or not value or "\\" in value or ":" in value:
+                    raise ValueError(f"{path}: invalid reference {field}")
+                if any(part in ("", ".", "..") for part in value.split("/")):
+                    raise ValueError(f"{path}: unsafe reference {field}")
+                references.add((path.parent.relative_to(root) / value).as_posix())
             key = (run, case)
             if key in runs:
                 raise ValueError(f"duplicate run and case: {runs[key]}, {name}")
@@ -43,6 +55,9 @@ def inventory(root):
     visit(root)
     if not runs:
         raise ValueError("no manifest.json found")
+    missing = references - files.keys()
+    if missing:
+        raise ValueError(f"missing referenced evidence: {sorted(missing)}")
     return {"schema": "study-archive-v1", "sha256": files}
 
 
