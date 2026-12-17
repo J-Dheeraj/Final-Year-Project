@@ -126,3 +126,9 @@ class EvidenceTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as result:
                 main()
         self.assertEqual(result.exception.code, 2)
+
+    def test_invalid_recorded_advisory(self):
+        self.file.write_text(json.dumps({"advisory": {"cvss_score": 14},
+                                         "dynamically_confirmed": False}))
+        with self.assertRaisesRegex(ValueError, "invalid CVSS"):
+            audit(self.root)
