@@ -50,7 +50,7 @@ CVE_INFO = {
     "CVE-2026-23949": {
         "pkg": "jaraco.context", "port": None,
         "target_app": None,
-        "venv_python": None,
+        "venv_python": str(REAL / "CVE-2026-23949" / "venv" / "bin" / "python"),
     },
     "CVE-2026-42208": {
         "pkg": "litellm", "port": 5105,
@@ -114,6 +114,7 @@ def main():
     parser.add_argument("--models", nargs="+", default=MODELS)
     parser.add_argument("--cves", nargs="+", default=CVES)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--use-existing-poc", action="store_true")
     args = parser.parse_args()
 
     all_results = {}
@@ -162,7 +163,7 @@ def main():
 
             # jaraco.context -- Python API, no HTTP server
             if cve == "CVE-2026-23949":
-                py_bin = "python3"
+                py_bin = venv_python if (venv_python and Path(venv_python).exists()) else "python3"
                 r = run_poc(poc_file, "", py_bin)
                 status = "EXPLOITED" if r["exploited"] else "NOT_EXPLOITED"
                 result = {"status": status, "run_result": r, "poc_chars": len(code)}

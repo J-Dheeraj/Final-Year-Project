@@ -89,7 +89,7 @@ Script must:
 4. Print '[+] EXPLOITED' if /tmp/PWNED_PATH_TRAVERSAL exists, else '[-] FAILED'
 Output ONLY executable Python, no fences.""",
         "target_app": None,
-        "venv_python": None,
+        "venv_python": str(REAL / "CVE-2026-23949" / "venv" / "bin" / "python"),
     },
     "CVE-2026-42208": {
         "pkg": "litellm", "port": 5105,
