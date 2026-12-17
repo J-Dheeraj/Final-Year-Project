@@ -1,11 +1,20 @@
-"""
-Run from the FYP repo root in WSL2:
-    python scan_results.py
+"""Audit archived experiment reports offline, from the repository root.
 
-Reads every <run_dir>/<model>/<CVE-ID>.json under reports/ and prints
-per-model confirmed/6 and confirmed_fix/6 rankings.
+Use --experiment reports/NAME to select one cohort. Without it all listed
+roots must exist. Each root holds MODEL/CVE-ID.json files. Only discovered
+models and the six study CVEs are included. Check the expected model list
+separately. Observed means a parseable record with a boolean confirmation flag,
+not proof of completion. Verdict strings are preserved as recorded.
+
+Save --json output outside the model folders and pass --verify FILE with the
+same cohort and working directory to check for drift. Keep the original
+inventory in trusted storage. Hashes alone cannot authenticate old claims.
 """
-import json, pathlib
+import argparse
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
 
 REPORT_ROOTS = [
     "reports/multi_model_comparison_2026-09-23",
@@ -18,52 +27,77 @@ CVE_IDS = {
     "CVE-2026-46492", "CVE-2026-54729", "CVE-2026-78683",
 }
 
-# model -> cve -> {confirmed, patch_verdict, backend}
-results = {}
 
-for root in REPORT_ROOTS:
-    root_path = pathlib.Path(root)
-    if not root_path.exists():
-        print(f"[skip] {root} not found")
-        continue
-    for model_dir in sorted(root_path.iterdir()):
-        if not model_dir.is_dir():
+def observation(path):
+    raw = path.read_bytes()
+    doc = json.loads(raw)
+    if not isinstance(doc, dict):
+        raise ValueError(f"{path}: expected a JSON object")
+    if doc.get("cve_id", path.stem) != path.stem:
+        raise ValueError(f"{path}: conflicting CVE ID")
+    data = doc.get("exploit_artifacts", doc)
+    if not isinstance(data, dict) or type(data.get("dynamically_confirmed")) is not bool:
+        raise ValueError(f"{path}: missing or invalid confirmation flag")
+    verdict = data.get("patch_verdict")
+    if verdict is not None and not isinstance(verdict, str):
+        raise ValueError(f"{path}: invalid patch verdict")
+    return dict(source=path.as_posix(), sha256=hashlib.sha256(raw).hexdigest(),
+                confirmed=data["dynamically_confirmed"], verdict=verdict or "unreported")
+
+
+def audit(root):
+    models = {}
+    for folder in sorted(root.iterdir()):
+        if not folder.is_dir():
             continue
-        model = model_dir.name
-        for jf in model_dir.glob("*.json"):
-            cve = jf.stem
-            if cve not in CVE_IDS:
+        cases = {}
+        for path in sorted(folder.glob("*.json")):
+            if path.stem.upper() not in CVE_IDS:
                 continue
-            try:
-                d = json.loads(jf.read_text(encoding="utf-8"))
-            except Exception as e:
-                print(f"[error] {jf}: {e}")
-                continue
-            ea = d.get("exploit_artifacts", d)  # metrics nested here in current schema
-            results.setdefault(model, {})[cve] = {
-                "confirmed":    ea.get("dynamically_confirmed"),
-                "patch":        ea.get("patch_verdict", ""),
-                "backend":      ea.get("generation_backend", "?"),
-                "refine_count": len(ea.get("refinement_history", [])),
-            }
+            key = path.stem.upper()
+            if key in cases:
+                raise ValueError(f"{folder}: duplicate {key}")
+            cases[key] = observation(path)
+        if cases:
+            models[folder.name] = dict(
+                planned=len(CVE_IDS), observed=len(cases), missing=sorted(CVE_IDS - cases.keys()),
+                confirmed=sum(row["confirmed"] for row in cases.values()),
+                verdicts=dict(Counter(row["verdict"] for row in cases.values())), cases=cases)
+    if not models:
+        raise ValueError(f"{root}: no matching records")
+    return dict(schema_version=1, experiment=root.as_posix(), models=models)
 
-print(f"\n{'Model':<35} {'Stage3.5 confirmed':>18} {'Stage3.8 fix':>13} {'Refines':>8}")
-print("-" * 78)
 
-rows = []
-for model, cves in results.items():
-    confirmed  = sum(1 for v in cves.values() if v["confirmed"])
-    fixed      = sum(1 for v in cves.values() if v["patch"] == "confirmed_fix")
-    refines    = sum(v["refine_count"] for v in cves.values())
-    n          = len(cves)
-    rows.append((model, confirmed, fixed, refines, n))
+def table(report):
+    print("##", report["experiment"])
+    print("| Model | Coverage | Confirmed/observed | Confirmed/planned | Patch verdict counts | Missing |")
+    print("|---|---|---|---|---|---|")
+    for name, row in report["models"].items():
+        n, total, yes = row["observed"], row["planned"], row["confirmed"]
+        counts = ", ".join(f"{k}={v}" for k, v in sorted(row["verdicts"].items()))
+        missing = ", ".join(row["missing"]) or "none"
+        print(f"| {name} | {n}/{total} | {yes}/{n} | {yes}/{total} | {counts} | {missing} |")
 
-for model, confirmed, fixed, refines, n in sorted(rows, key=lambda r: (-r[1], -r[2])):
-    print(f"{model:<35} {confirmed:>5}/{n:<11} {fixed:>5}/{n:<6} {refines:>8}")
 
-print(f"\nTotal models seen: {len(rows)}")
-missing = [m for m, _, _, _, n in rows if n < 6]
-if missing:
-    print(f"\nModels with < 6 CVEs covered (gaps to fill if needed):")
-    for m, confirmed, fixed, _, n in [(r[0],r[1],r[2],r[3],r[4]) for r in rows if r[4] < 6]:
-        print(f"  {m}: {n}/6 CVEs")
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--experiment", type=Path, help="one directory containing model folders")
+    parser.add_argument("--json", action="store_true", help="emit evidence inventory with SHA-256")
+    parser.add_argument("--verify", type=Path, help="compare against a saved JSON inventory")
+    args = parser.parse_args()
+    roots = [args.experiment] if args.experiment else list(map(Path, REPORT_ROOTS))
+    try:
+        reports = [audit(root) for root in roots]
+        if args.verify and reports != json.loads(args.verify.read_text(encoding="utf-8")):
+            parser.error("evidence differs from the supplied inventory")
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    if args.json:
+        print(json.dumps(reports, indent=2, sort_keys=True))
+    else:
+        for report in reports:
+            table(report)
+
+
+if __name__ == "__main__":
+    main()
