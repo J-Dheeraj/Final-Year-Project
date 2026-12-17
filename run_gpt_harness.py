@@ -187,6 +187,8 @@ def main():
     parser.add_argument("--models", nargs="+", default=ALL_GPT_MODELS)
     parser.add_argument("--cves", nargs="+", default=CVES)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--use-existing-poc", action="store_true", dest="use_existing_poc",
+                        help="Skip LLM generation and use existing poc.py files")
     args = parser.parse_args()
 
     key = load_key()
@@ -211,9 +213,13 @@ def main():
                 continue
             print(f"\n[{done}/{total}] {model} / {cve}  {datetime.now().strftime('%H:%M:%S')}")
             cve_dir.mkdir(parents=True, exist_ok=True)
-            code = generate_poc(client, model, cve)
-            poc_file.write_text(code)
-            print(f"  Generated PoC ({len(code)} chars)")
+            if args.use_existing_poc and poc_file.exists():
+                code = poc_file.read_text()
+                print(f"  Using existing PoC ({len(code)} chars)")
+            else:
+                code = generate_poc(client, model, cve)
+                poc_file.write_text(code)
+                print(f"  Generated PoC ({len(code)} chars)")
             sc = classify_poc_static(cve, code)
             print(f"  Static: {sc['static']} -- {sc['reason']}")
             if sc["static"] == "INCOMPATIBLE":
