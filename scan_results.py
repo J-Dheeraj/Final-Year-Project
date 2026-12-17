@@ -39,7 +39,8 @@ def observation(path):
     if doc.get("cve_id", path.stem) != path.stem:
         raise ValueError(f"{path}: conflicting CVE ID")
     data = doc.get("exploit_artifacts", doc)
-    if not isinstance(data, dict) or type(data.get("dynamically_confirmed")) is not bool:
+    if not isinstance(data, dict) or "dynamically_confirmed" not in data or (
+            data["dynamically_confirmed"] is not None and type(data["dynamically_confirmed"]) is not bool):
         raise ValueError(f"{path}: missing or invalid confirmation flag")
     if data.get("cve_id", path.stem) != path.stem:
         raise ValueError(f"{path}: conflicting nested CVE ID")
@@ -66,10 +67,13 @@ def audit(root, expected=()):
                 raise ValueError(f"{folder}: duplicate {key}")
             cases[key] = observation(path)
         if cases:
+            unknown = sorted(k for k, v in cases.items() if v["confirmed"] is None)
             models[folder.name] = dict(
-                planned=len(CVE_IDS), observed=len(cases), missing=sorted(CVE_IDS - cases.keys()),
-                confirmed=sum(row["confirmed"] for row in cases.values()),
+                planned=len(CVE_IDS), observed=len(cases) - len(unknown), missing=sorted(CVE_IDS - cases.keys()),
+                confirmed=sum(row["confirmed"] is True for row in cases.values()),
                 verdicts=dict(Counter(row["verdict"] for row in cases.values())), cases=cases)
+            if unknown:
+                models[folder.name]["indeterminate"] = unknown
     if not models:
         raise ValueError(f"{root}: no matching records")
     if expected:
@@ -91,14 +95,18 @@ def wilson(successes, n):
 
 def table(report):
     print("##", report["experiment"])
-    print("| Model | Coverage | Confirmed/observed | Observed 95% Wilson | Confirmed/planned | Patch verdict counts | Missing |")
-    print("|---|---|---|---|---|---|---|")
+    print("| Model | Coverage | Confirmed/observed | Observed 95% Wilson | Confirmed/planned | Patch verdict counts | Missing | Indeterminate |")
+    print("|---|---|---|---|---|---|---|---|")
     for name, row in report["models"].items():
         n, total, yes = row["observed"], row["planned"], row["confirmed"]
         counts = ", ".join(f"{k}={v}" for k, v in sorted(row["verdicts"].items()))
         missing = ", ".join(row["missing"]) or "none"
-        low, high = wilson(yes, n)
-        print(f"| {name} | {n}/{total} | {yes}/{n} | {low:.1%} to {high:.1%} | {yes}/{total} | {counts} | {missing} |")
+        unknown = ", ".join(row.get("indeterminate", [])) or "none"
+        rate = interval = "N/A"
+        if n:
+            low, high = wilson(yes, n)
+            rate, interval = f"{yes}/{n}", f"{low:.1%} to {high:.1%}"
+        print(f"| {name} | {n}/{total} | {rate} | {interval} | {yes}/{total} | {counts} | {missing} | {unknown} |")
 
 
 def main():
@@ -119,6 +127,8 @@ def main():
         reports = [audit(root, args.expect_model) for root in roots]
         if args.require_complete:
             for name, row in reports[0]["models"].items():
+                if row.get("indeterminate"):
+                    parser.error(f"{name}: indeterminate {row['indeterminate']}")
                 if row["missing"]:
                     parser.error(f"{name}: missing {row['missing']}")
         if args.verify and json.dumps(reports, sort_keys=True) != json.dumps(
