@@ -132,3 +132,19 @@ class EvidenceTests(unittest.TestCase):
                                          "dynamically_confirmed": False}))
         with self.assertRaisesRegex(ValueError, "invalid CVSS"):
             audit(self.root)
+
+    def test_contradictory_inputs(self):
+        for fields in [{"advisory": {"cve_id": "other"}}, {"generation_model": "other"},
+                       {"stages_failed": ["analysis"]}, {"patch_verdict": "confirmed_fix"},
+                       {"patch_validated": True, "patch_attempted": False},
+                       {"patch_attempted": True, "patch_validated": False, "patch_verdict": "confirmed_fix"}]:
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                self.file.write_text(json.dumps(dict(dynamically_confirmed=True, **fields)))
+                audit(self.root)
+
+    def test_historical_conflict_is_preserved(self):
+        self.file.write_text(json.dumps(dict(dynamically_confirmed=True, patch_attempted=True,
+                                             patch_validated=True, patch_verdict="inconclusive_crash")))
+        entry = audit(self.root)["models"]["model"]["cases"][self.file.stem]
+        self.assertTrue(entry["review_required"])
+        self.assertEqual(entry["verdict"], "inconclusive_crash")
