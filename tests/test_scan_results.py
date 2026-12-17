@@ -15,12 +15,12 @@ class EvidenceTests(unittest.TestCase):
         self.folder = self.root / "model"
         self.folder.mkdir()
         self.file = self.folder / "CVE-2026-23949.json"
-        self.file.write_text('{"dynamically_confirmed":true,"patch_verdict":"confirmed_fix"}')
+        self.file.write_text('{"dynamically_confirmed":true,"patch_attempted":true,"patch_validated":true,"patch_verdict":"confirmed_fix"}')
 
     def test_denominators_and_verdicts(self):
         (self.folder / "CVE-2026-27602.json").write_text(json.dumps({
             "exploit_artifacts": {"dynamically_confirmed": False,
-                                  "patch_verdict": "heuristic_fix_screened"}}))
+                                  "patch_attempted": True, "patch_verdict": "heuristic_fix_screened"}}))
         row = audit(self.root)["models"]["model"]
         self.assertEqual((row["confirmed"], row["observed"], row["planned"]), (1, 2, 6))
         self.assertEqual(len(row["missing"]), 4)
