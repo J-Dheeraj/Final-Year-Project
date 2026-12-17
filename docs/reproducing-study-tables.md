@@ -80,3 +80,13 @@ control. Never update it just to clear a failed comparison.
 When a check fails, preserve both copies and classify each difference. Record
 the reviewer, time, original and replacement digests, reason and impact on
 reported counts. Keep any corrected release separate from the original.
+
+## September publication checks
+
+[Summary](evidence/september.md) · [Historical index](evidence/september.csv) · [LaTeX table](evidence/september.tex)
+
+Run `python study_tables.py --check` at the repository root. Use `python study_tables.py` to regenerate all three derived files after a reviewed change. The registry in study_tables.py fixes the September roster. The flat catalogue and incomplete December batch are excluded. The source snapshot for the initial index is 8be6def57e3a0a40c4a7894f34f1805d7b5ed789. Retain original line endings for byte verification.
+
+The descriptive index preserves null outcomes and historical labels. One positive validation flag accompanies an inconclusive crash. The specific verdict takes precedence and the review flag stays set. Strict mode rejects unresolved disagreements. Version 2 inventories add identity and validation fields. Preserve version 1 baselines separately.
+
+Archive references must be relative to their manifest folder using forward slashes. Absolute and parent paths are rejected. Legacy archives need a separately documented portable copy. Presence checks cover declared references only. Undeclared evidence cannot be inferred.
