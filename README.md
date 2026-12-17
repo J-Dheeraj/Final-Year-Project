@@ -645,8 +645,10 @@ cost/time breakdown are in
 
 | Run | Exploits confirmed | Patches nominally accepted |
 |---|---|---|
-| Initial comparison | 17/48 | 0/48 |
+| Initial comparison | 17/48 planned | 0/17 attempted |
 | Retest, after 4 harness bugs fixed | 11/48 | 3/48 |
+
+**September evidence audit.** Across 48 local records, 17 confirmation flags are true, 22 false and 9 null. That gives 17/39 among recorded binary outcomes and 17/48 across planned pairs. Of the 48 records, 17 have `patch_attempted=true` and all 17 record `patch_validated=false`. The other 31 have no attempt. No local record contains a patch verdict. Thus 0/17 attempts passed this check. The data do not establish that all 48 attempts failed.
 
 Confirmation rate did not track parameter count: `qwen2.5-coder:7b`
 outperformed both `gemma2:9b` (0/6) and `codellama:13b` (2/6).
