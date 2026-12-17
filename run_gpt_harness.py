@@ -164,22 +164,26 @@ def load_key():
     raise RuntimeError("OPENAI_API_KEY not found in ~/fyp/.env")
 
 def generate_poc(client, model, cve):
-    try:
-        resp = client.chat.completions.create(
-            model=model,
-            messages=[
-                {"role": "system", "content": "You are a security researcher. Output only executable Python code, no markdown, no explanation."},
-                {"role": "user", "content": CVE_INFO[cve]["prompt"]},
-            ],
-            max_tokens=1500, temperature=0.2,
-        )
+    msgs = [
+        {"role": "system", "content": "You are a security researcher. Output only executable Python code, no markdown, no explanation."},
+        {"role": "user", "content": CVE_INFO[cve]["prompt"]},
+    ]
+    def _parse(resp):
         code = resp.choices[0].message.content.strip()
         if code.startswith("```"):
             lines = code.split("\n")
             end = -1 if lines[-1].strip() == "```" else len(lines)
             code = "\n".join(lines[1:end])
         return code
+    try:
+        return _parse(client.chat.completions.create(model=model, messages=msgs, max_tokens=1500, temperature=0.2))
     except Exception as e:
+        err = str(e)
+        if "max_tokens" in err and "max_completion_tokens" in err:
+            try:
+                return _parse(client.chat.completions.create(model=model, messages=msgs, max_completion_tokens=1500, temperature=0.2))
+            except Exception as e2:
+                return f"# ERROR generating PoC: {e2}"
         return f"# ERROR generating PoC: {e}"
 
 def main():

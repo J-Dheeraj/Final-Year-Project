@@ -188,6 +188,7 @@ def main():
     parser.add_argument("--models", nargs="+", default=ALL_OLLAMA_MODELS)
     parser.add_argument("--cves", nargs="+", default=CVES)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--use-existing-poc", action="store_true", dest="use_existing_poc")
     args = parser.parse_args()
 
     try:
@@ -220,8 +221,12 @@ def main():
             cve_out.mkdir(parents=True, exist_ok=True)
 
             cve_cfg = CVE_INFO[cve]
-            code = generate_poc_ollama(model, cve_cfg["prompt"])
-            poc_file.write_text(code)
+            if args.use_existing_poc and poc_file.exists():
+                code = poc_file.read_text()
+                print(f"  Using existing PoC ({len(code)} chars)")
+            else:
+                code = generate_poc_ollama(model, cve_cfg["prompt"])
+                poc_file.write_text(code)
             print(f"  Generated PoC ({len(code)} chars)")
 
             sc = classify_poc_static(cve, code)
