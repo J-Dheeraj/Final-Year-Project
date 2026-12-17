@@ -50,3 +50,33 @@ or use overlapping intervals to decide which model is superior.
 
 Verification detects changes relative to the retained baseline. It cannot
 establish the authenticity of the original records or recover missing data.
+
+## Verify a closed run archive
+
+Use Python 3.13 and a stable, read-only copy of one study. Include the original
+manifest.json for each run, the associated evidence files and the dependency
+lock file. Include the source commit and environment description in a provenance
+file before sealing. Keep the checksum inventory outside this directory.
+
+```sh
+python audit_archive.py archive/study --save study-checksums.json
+python audit_archive.py archive/study --verify study-checksums.json
+```
+
+These commands read files as data. They never execute archived programs or
+follow paths from manifest fields. Each manifest must have a nonempty string
+run_id and a CVE identifier. Each run and CVE pair must be unique within the
+archive. Separate independent studies if they reuse IDs. Preserve legacy
+records with missing IDs unchanged and document their limitations separately.
+
+The inventory covers the bytes and relative names of regular files under the
+chosen directory. It excludes file metadata and empty directories. Linked
+entries are rejected. Review the initial file list against collection records
+before trusting the baseline. A successful comparison cannot detect evidence
+that was already absent at baseline, prove the reported verdict or authenticate
+the person who created the archive. Store the baseline separately under access
+control. Never update it just to clear a failed comparison.
+
+When a check fails, preserve both copies and classify each difference. Record
+the reviewer, time, original and replacement digests, reason and impact on
+reported counts. Keep any corrected release separate from the original.
