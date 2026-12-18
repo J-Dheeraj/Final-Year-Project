@@ -25,6 +25,7 @@ ALL_OLLAMA_MODELS = [
     "llama3.2:3b",
     "qwen3:8b",
     "deepseek-r1:14b",
+    # devstral:24b and qwen2.5-coder:32b exceed available RAM (13.9 GiB)
 ]
 
 CVE_INFO = {
