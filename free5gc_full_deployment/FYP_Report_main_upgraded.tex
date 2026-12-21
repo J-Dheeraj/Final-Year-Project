@@ -3,13 +3,13 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{booktabs}
 \usepackage{longtable}
-\usepackage{hyperref}
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{setspace}
 \usepackage{titlesec}
 \usepackage{microtype}
 \usepackage{float}
+\usepackage[hypertexnames=false]{hyperref}
 \usepackage{pdflscape}
 \usepackage{fontspec}
 \IfFontExistsTF{Consolas}{\setmonofont{Consolas}[Scale=0.85]}{\setmonofont{Latin Modern Mono}[Scale=0.85]}
@@ -1596,7 +1596,7 @@ Exact prompt wording is versioned directly in \texttt{cve\_pipeline.py} and \tex
 
 \begin{table}[H]
 \centering
-\small
+\small\singlespacing
 \caption{Round-to-commit mapping for the live-LLM catalogue runs (Chapter~4).}
 \label{tab:round-commits}
 \begin{tabular}{@{}p{1.2cm}p{2.6cm}p{8.7cm}@{}}
