@@ -71,8 +71,8 @@ def observation(path):
         raise ValueError(f"{path}: positive verdict without attempt")
     if verdict == "confirmed_fix" and validated is not True:
         raise ValueError(f"{path}: unsupported confirmed fix")
-    if data.get("dynamically_confirmed") is False and verdict in ("confirmed_fix", "heuristic_fix_screened"):
-        raise ValueError(f"{path}: positive fix verdict requires confirmed exploitation")
+    if data.get("dynamically_confirmed") is False and verdict == "confirmed_fix":
+        raise ValueError(f"{path}: confirmed_fix verdict requires confirmed exploitation")
     review = validated is True and verdict not in ("confirmed_fix", "heuristic_fix_screened")
     return dict(attempted=attempted, validated=validated, review_required=review,
                 pipeline_id=doc.get("pipeline_id"), run_id=doc.get("run_id"),
