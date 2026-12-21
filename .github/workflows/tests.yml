@@ -30,6 +30,26 @@ jobs:
       - name: Run tests
         run: python -m pytest tests/ -v
 
+  evidence-consistency:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.lock.txt
+
+      - name: Install dependencies (hash-verified)
+        run: pip install --require-hashes -r requirements.lock.txt
+
+      - name: Check September evidence tables are up to date
+        run: python study_tables.py --check
+
+      - name: Check December evidence tables are up to date
+        run: python december_tables.py --check
+
   dependency-audit:
     runs-on: ubuntu-latest
     steps:
