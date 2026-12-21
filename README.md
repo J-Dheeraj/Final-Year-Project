@@ -696,9 +696,9 @@ stronger standard, with exact expected content checked on both sides.
 
 ### Stage 3.7 Harness2 delta run (December 2026)
 
-**Evidence review pending.** The December design has 36 planned model–CVE pairs. The archived README reports 35 confirmations and the ranking report claims 36. They disagree on Sonnet 5 (5/6 versus 6/6). The patch table identifies one missing Haiku record for CVE-2026-54729. The four reported Haiku screens correspond to 4/5 observed and 4/6 planned if that omission is correct. A screen alone cannot establish a confirmed fix.
+The [December delta summary](reports/delta_harness2_2026-12-14_summary.json) now lists all 36 distinct pairs across six models and six cases. Each job has status `ok`, including the previously disputed Haiku record. The file contains no confirmation field or patch verdict, so these rows establish job coverage only.
 
-The original [README](https://github.com/J-Dheeraj/Final-Year-Project/blob/2536ebe/README.md#L695-L721) and [ranking tables](https://github.com/J-Dheeraj/Final-Year-Project/blob/2536ebe/reports/PER_STAGE_MODEL_RANKING.md#L72-L119) preserve both accounts. Withhold the overall rate and model comparisons until a case-level inventory reconciles the missing record, verdicts and run identities. September results belong to separate cohorts.
+The [earlier README](https://github.com/J-Dheeraj/Final-Year-Project/blob/2536ebe/README.md#L695-L721) and [ranking table](https://github.com/J-Dheeraj/Final-Year-Project/blob/2536ebe/reports/PER_STAGE_MODEL_RANKING.md#L72-L119) give conflicting outcome totals. Keep the delta outcomes separate from the September comparisons until the individual verdicts can be reconciled.
 
 ---
 
@@ -713,7 +713,7 @@ The December package study records one status per model and case in the three fi
 | [GPT](real_upstream_case/gpt_harness_results.json) | 17 | 10 | 92 | 31 | 150 |
 | **Total** | **32** | **14** | **135** | **41** | **222** |
 
-Only 46 pairs have a binary status. The three Ollama positives have no nested execution result, unlike the other positive records. The 176 incompatible or unavailable pairs limit comparisons across providers. Incompatibility alone cannot establish why a response was unusable.
+Only 46 of 222 pairs have a binary status. All 32 positive records now contain nested execution results. The three Ollama positives were backfilled. Two Ollama observations share identical scripts according to the archive notes, so independence is uncertain. The 176 incompatible or unavailable pairs limit comparisons across providers. See the [December evidence summary](docs/evidence/december.md).
 
 The [September evidence index](docs/evidence/september.csv) covers a separate experiment on generated reproductions. See the [reproduction guide](docs/reproducing-study-tables.md) for its counting rules.
 
