@@ -29,6 +29,8 @@ def count_statuses(results: dict) -> dict:
             counts["TOTAL"] += 1
             if status in counts:
                 counts[status] += 1
+            elif status:
+                raise ValueError(f"unrecognised status {status!r}")
     return counts
 
 

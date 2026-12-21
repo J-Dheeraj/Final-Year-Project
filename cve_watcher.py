@@ -151,10 +151,12 @@ class SeenStore:
         return set()
 
     def _save(self) -> None:
-        self._path.write_text(
+        tmp = self._path.with_suffix(".tmp")
+        tmp.write_text(
             json.dumps(sorted(self._ids), indent=2, ensure_ascii=False),
             encoding="utf-8",
         )
+        tmp.replace(self._path)
 
     def __contains__(self, cve_id: str) -> bool:
         return cve_id in self._ids
