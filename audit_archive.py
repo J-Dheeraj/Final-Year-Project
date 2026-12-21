@@ -14,7 +14,7 @@ def inventory(root):
 
     def visit(folder):
         for path in sorted(folder.iterdir()):
-            if path.is_symlink() or path.is_junction():
+            if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
                 raise ValueError(f"linked entry: {path}")
             if path.is_dir():
                 visit(path)
@@ -24,7 +24,10 @@ def inventory(root):
             name = path.relative_to(root).as_posix()
             if path.name != "manifest.json":
                 with path.open("rb") as stream:
-                    files[name] = hashlib.file_digest(stream, "sha256").hexdigest()
+                    h = hashlib.sha256()
+                    for chunk in iter(lambda: stream.read(65536), b""):
+                        h.update(chunk)
+                    files[name] = h.hexdigest()
                 continue
             raw = path.read_bytes()
             files[name] = hashlib.sha256(raw).hexdigest()
