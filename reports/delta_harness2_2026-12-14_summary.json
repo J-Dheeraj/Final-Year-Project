@@ -1,0 +1,254 @@
+[
+  {
+    "model": "claude-haiku-4-5",
+    "cve": "CVE-2026-23949",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 84
+  },
+  {
+    "model": "claude-haiku-4-5",
+    "cve": "CVE-2026-27602",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 81
+  },
+  {
+    "model": "claude-haiku-4-5",
+    "cve": "CVE-2026-42208",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 77
+  },
+  {
+    "model": "claude-haiku-4-5",
+    "cve": "CVE-2026-46492",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 48
+  },
+  {
+    "model": "claude-haiku-4-5",
+    "cve": "CVE-2026-54729",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 65
+  },
+  {
+    "model": "claude-haiku-4-5",
+    "cve": "CVE-2026-78683",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 303
+  },
+  {
+    "model": "claude-sonnet-4-6",
+    "cve": "CVE-2026-23949",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 42
+  },
+  {
+    "model": "claude-sonnet-4-6",
+    "cve": "CVE-2026-27602",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 40
+  },
+  {
+    "model": "claude-sonnet-4-6",
+    "cve": "CVE-2026-42208",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 44
+  },
+  {
+    "model": "claude-sonnet-4-6",
+    "cve": "CVE-2026-46492",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 22
+  },
+  {
+    "model": "claude-sonnet-4-6",
+    "cve": "CVE-2026-54729",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 11
+  },
+  {
+    "model": "claude-sonnet-4-6",
+    "cve": "CVE-2026-78683",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-sonnet-5",
+    "cve": "CVE-2026-23949",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 11
+  },
+  {
+    "model": "claude-sonnet-5",
+    "cve": "CVE-2026-27602",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-sonnet-5",
+    "cve": "CVE-2026-42208",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-sonnet-5",
+    "cve": "CVE-2026-46492",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-sonnet-5",
+    "cve": "CVE-2026-54729",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 11
+  },
+  {
+    "model": "claude-sonnet-5",
+    "cve": "CVE-2026-78683",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 11
+  },
+  {
+    "model": "claude-opus-4-6",
+    "cve": "CVE-2026-23949",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 11
+  },
+  {
+    "model": "claude-opus-4-6",
+    "cve": "CVE-2026-27602",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 13
+  },
+  {
+    "model": "claude-opus-4-6",
+    "cve": "CVE-2026-42208",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-opus-4-6",
+    "cve": "CVE-2026-46492",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-opus-4-6",
+    "cve": "CVE-2026-54729",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 11
+  },
+  {
+    "model": "claude-opus-4-6",
+    "cve": "CVE-2026-78683",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-opus-4-7",
+    "cve": "CVE-2026-23949",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 11
+  },
+  {
+    "model": "claude-opus-4-7",
+    "cve": "CVE-2026-27602",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 11
+  },
+  {
+    "model": "claude-opus-4-7",
+    "cve": "CVE-2026-42208",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-opus-4-7",
+    "cve": "CVE-2026-46492",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-opus-4-7",
+    "cve": "CVE-2026-54729",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-opus-4-7",
+    "cve": "CVE-2026-78683",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 13
+  },
+  {
+    "model": "claude-opus-4-8",
+    "cve": "CVE-2026-23949",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-opus-4-8",
+    "cve": "CVE-2026-27602",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-opus-4-8",
+    "cve": "CVE-2026-42208",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 14
+  },
+  {
+    "model": "claude-opus-4-8",
+    "cve": "CVE-2026-46492",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 13
+  },
+  {
+    "model": "claude-opus-4-8",
+    "cve": "CVE-2026-54729",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 12
+  },
+  {
+    "model": "claude-opus-4-8",
+    "cve": "CVE-2026-78683",
+    "status": "ok",
+    "backend": "claude",
+    "elapsed_s": 13
+  }
+]

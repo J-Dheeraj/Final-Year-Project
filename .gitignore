@@ -96,3 +96,4 @@ openemr_transfer_case/_work/
 !reports/PER_STAGE_MODEL_RANKING.md
 logs/*.log
 !reports/wazuh_crossref_*.json
+!reports/delta_harness2_2026-12-14_summary.json
