@@ -646,7 +646,7 @@ cost/time breakdown are in
 | Run | Exploits confirmed | Patches nominally accepted |
 |---|---|---|
 | Initial comparison | 17/48 planned | 0/17 attempted |
-| Retest, after 4 harness bugs fixed | 11/48 | 3/48 |
+| Retest, after 4 harness bugs fixed | 11/48 | 3/9 attempted (3/48 planned) |
 
 **September evidence audit.** Across 48 local records, 17 confirmation flags are true, 22 false and 9 null. That gives 17/39 among recorded binary outcomes and 17/48 across planned pairs. Of the 48 records, 17 have `patch_attempted=true` and all 17 record `patch_validated=false`. The other 31 have no attempt. No local record contains a patch verdict. Thus 0/17 attempts passed this check. The data do not establish that all 48 attempts failed.
 
@@ -713,7 +713,7 @@ The December package study records one status per model and case in the three fi
 | [GPT](real_upstream_case/gpt_harness_results.json) | 17 | 10 | 92 | 31 | 150 |
 | **Total** | **32** | **14** | **135** | **41** | **222** |
 
-Only 46 of 222 pairs have a binary status. All 32 positive records now contain nested execution results. The three Ollama positives were backfilled. Two Ollama observations share identical scripts according to the archive notes, so independence is uncertain. The 176 incompatible or unavailable pairs limit comparisons across providers. See the [December evidence summary](docs/evidence/december.md).
+Only 46 of 222 pairs have a binary status. All 32 positive records now contain nested execution results. Eleven of 14 negatives have a nested result. The three Ollama negatives lack one, leaving 43 of 46 binary labels with matching nested evidence. The three Ollama positives were backfilled. Two Ollama observations share identical scripts according to the archive notes, so independence is uncertain. The 176 incompatible or unavailable pairs limit comparisons across providers. See the [December evidence summary](docs/evidence/december.md).
 
 The [September evidence index](docs/evidence/september.csv) covers a separate experiment on generated reproductions. See the [reproduction guide](docs/reproducing-study-tables.md) for its counting rules.
 

@@ -55,9 +55,9 @@
 
 A patch can stop a test from reproducing a vulnerability while also breaking the application. This project investigated how much confidence developers can place in automated patch acceptance. It extended an existing prototype for disclosed vulnerabilities and evaluated the resulting workflow on six controlled reproductions, selected upstream software and a free5GC case study.
 
-In September, eight local models produced 17 positive, 22 negative and nine indeterminate confirmation outcomes across 48 planned observations. None of the 17 attempted patches passed the recorded check. A separate hosted comparison recorded positive confirmation in all 36 observations and accepted 27 patches under its historical criterion. Fourteen of those 27 returned non-200 responses during a benign request. Those responses required further examination because the criterion did not check the expected application behaviour. Only six surviving patches underwent the stronger content checks. All six passed within the tested scope.
+In September, eight local models produced 17 positive, 22 negative and nine indeterminate confirmation outcomes across 48 planned observations. None of the 17 attempted patches passed the recorded check. A separate hosted comparison recorded positive confirmation in all 36 observations and accepted 27 patches under its historical criterion. Fourteen of those 27 returned non-200 responses during a benign request. Those responses required further examination because the criterion did not check the expected application behaviour. A separate reassessment tested six surviving patches, including a case the earlier screen had rejected. All six passed within the tested scope.
 
-Only 46 of 222 December package observations had a binary outcome. The remaining 176 involved incompatible outputs or unavailable targets. These categories limit comparisons between cohorts. In free5GC, four selected handlers shared a single underlying defect. The study distinguishes a positive reproduction signal, a preliminary patch screen and evidence that selected legitimate operations still work. The experiments support bounded claims about the cases examined.
+Only 46 of 222 December package observations had a binary label. Of these, 43 included a nested execution result. The remaining 176 involved incompatible outputs or unavailable targets. These categories limit comparisons between cohorts. In free5GC, four selected handlers shared a single underlying defect. The study distinguishes a positive reproduction signal, a preliminary patch screen and evidence that selected legitimate operations still work. The experiments support bounded claims about the cases examined.
 
 \chapter*{Acknowledgements}
 \addcontentsline{toc}{chapter}{Acknowledgements}
@@ -978,22 +978,24 @@ Table~\ref{tab:multi-model} summarises results from running the identical, sampl
 
 \begin{table}[H]
 \centering
-\caption{Confirmation rate by model (6 CVEs each).}
+\caption{Local comparison across six planned cases per model. Observed counts binary flags. Dashes indicate an undefined rate.}
 \label{tab:multi-model}
-\begin{tabular}{@{}lccc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Model} & \textbf{Confirmed} & \textbf{Patch accepted} & \textbf{Total LLM call time (s)} \\
+Model & Observed & Positive/observed & Passed/attempted & Time (s) \\
 \midrule
-qwen2.5-coder:1.5b & 3/6\textsuperscript{*} & 0/6 & 37.3 \\
-qwen2.5-coder:3b & 1/6 & 0/6 & 38.4 \\
-qwen2.5-coder:7b & 5/6 & 0/6 & 114.9 \\
-llama3.1:8b & 2/6 & 0/6 & 94.3 \\
-mistral:7b & 0/6 & 0/6 & 106.8 \\
-gemma2:9b & 0/6 & 0/6 & 763.7 \\
-codellama:13b & 2/6 & 0/6 & 1544.1 \\
-deepseek-coder-v2:16b & 4/6 & 0/6 & 176.6 \\
+qwen2.5-coder:1.5b & 5/6 & 3/5\textsuperscript{*} & 0/3 & 37.3 \\
+qwen2.5-coder:3b & 5/6 & 1/5 & 0/1 & 38.4 \\
+qwen2.5-coder:7b & 6/6 & 5/6 & 0/5 & 114.9 \\
+llama3.1:8b & 5/6 & 2/5 & 0/2 & 94.3 \\
+mistral:7b & 0/6 & -- & -- & 106.8 \\
+gemma2:9b & 6/6 & 0/6 & -- & 763.7 \\
+codellama:13b & 6/6 & 2/6 & 0/2 & 1544.1 \\
+deepseek-coder-v2:16b & 6/6 & 4/6 & 0/4 & 176.6 \\
 \bottomrule
 \end{tabular}
+
+oindent Time sums LLM calls. Mistral had six indeterminate flags. Gemma had six negative flags.\par
 \end{table}
 
 \noindent\textsuperscript{*}All three of qwen2.5-coder:1.5b's confirmations came from the pipeline's template fallback path, not from the model's own live-generated output: every one of its six generation attempts was recorded as \texttt{llm\_live\_failed}.
@@ -1074,7 +1076,7 @@ Total & 32 & 14 & 135 & 41 & 222 \\
 \end{tabular}
 \end{table}
 
-The 135 incompatible outputs and 41 unavailable targets leave 46 binary outcomes among 222 pairs (20.7\% coverage). The 32 positive labels represent 32/46 binary outcomes and 32/222 planned pairs. These fractions answer different questions. The cases reaching execution are a selected subset, so the table cannot support a provider ranking.
+Of 222 archived pairs, 135 were incompatible and 41 had no target. The remaining 46 had binary labels (20.7\% coverage). Positive labels account for 32/46 binary records and 32/222 planned pairs. The nested 	exttt{run\_result} field supports 32 positives and 11 negatives. All three Ollama negatives lack this field, so their labels are retained but cannot be checked against a nested result in this archive. The different levels of coverage preclude a provider ranking.
 
 The three positive Ollama records now contain execution fields backfilled from earlier results. Two records for CVE-2026-78683 reportedly share identical scripts. This raises a possible dependence between observations but does not establish how the scripts were produced. The three files carry different generation dates, 17 December for Claude and GPT and 18 December for Ollama. Their run identifiers refer to 16 December. The counts describe the retained files, not simultaneous independent trials.
 
@@ -1259,7 +1261,7 @@ Prose-only classification correctly identified the vulnerability class for 5 of 
 \centering
 \caption{Prose-only condition: micro-averaged precision, recall, and F1.}
 \label{tab:ablation-prf}
-\begin{tabular}{@{}lccc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
 \textbf{Level} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
 \midrule
@@ -1951,7 +1953,7 @@ The tracked reports, session logs, prompts, and source code referenced in this t
 
 \begin{itemize}
 \item \textbf{Repository}: \url{https://github.com/J-Dheeraj/Final-Year-Project}
-\item \textbf{Evidence snapshot}: \url{https://github.com/J-Dheeraj/Final-Year-Project/tree/5eb568653a5ef6832ce17977d8fe898ec6b09c1b}. This identifies the reviewed repository, not the execution revision for every experiment. The September and December tables are under \path{docs/evidence/}. Run \texttt{python study\_tables.py --check} and \texttt{python december\_tables.py --check} from the repository root. These checks compare generated files with archived records. They do not validate the thesis text or independently reproduce the observations.
+\item \textbf{Evidence snapshot}: \url{https://github.com/J-Dheeraj/Final-Year-Project/tree/9ba125344c0eacc9e93243891ff9d99f161818f1}. This identifies the reviewed repository, not the execution revision for every experiment. The September and December tables are under \path{docs/evidence/}. Run \texttt{python study\_tables.py --check} and \texttt{python december\_tables.py --check} from the repository root. These checks compare generated files with archived records. They do not validate the thesis text or independently reproduce the observations.
 \end{itemize}
 
 \begin{longtable}{@{}p{6.5cm}p{6cm}@{}}

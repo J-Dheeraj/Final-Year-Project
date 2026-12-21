@@ -1,9 +1,10 @@
 """Generate reproducible December three-provider tables and a historical index."""
 import argparse
 import csv
-import json
 from io import StringIO
 from pathlib import Path
+
+from evidence_io import read_json
 
 PROVIDERS = {
     "Claude": "real_upstream_case/claude_harness_results.json",
@@ -15,9 +16,26 @@ STATUSES = ["EXPLOITED", "NOT_EXPLOITED", "INCOMPATIBLE", "NO_TARGET_APP"]
 
 
 def load_provider(path: Path) -> dict:
-    with open(path) as f:
-        raw = json.load(f)
-    return raw.get("results", raw)
+    raw = read_json(path.read_bytes(), path)
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path}: expected a provider object")
+    for name in ("models", "cves"):
+        roster = raw.get(name)
+        if (not isinstance(roster, list) or not roster
+                or not all(isinstance(v, str) and v.strip() for v in roster)
+                or len(set(roster)) != len(roster)):
+            raise ValueError(f"{path}: invalid {name} roster")
+    results = raw.get("results")
+    if not isinstance(results, dict) or set(results) != set(raw["models"]):
+        raise ValueError(f"{path}: model roster mismatch")
+    for model, row in results.items():
+        if not isinstance(row, dict) or set(row) != set(raw["cves"]):
+            raise ValueError(f"{path}: case roster mismatch for {model}")
+    counts = count_statuses(results)
+    if "total_exploited" in raw and (type(raw["total_exploited"]) is not int
+                                     or raw["total_exploited"] != counts["EXPLOITED"]):
+        raise ValueError(f"{path}: inconsistent positive count")
+    return results
 
 
 def count_statuses(results: dict) -> dict:
@@ -25,11 +43,18 @@ def count_statuses(results: dict) -> dict:
     counts["TOTAL"] = 0
     for model_data in results.values():
         for record in model_data.values():
+            if not isinstance(record, dict):
+                raise ValueError("expected a record object")
             status = record.get("status", "")
             counts["TOTAL"] += 1
-            if status in counts:
+            if status in STATUSES:
+                run = record.get("run_result")
+                if run is not None and (not isinstance(run, dict)
+                                        or status not in STATUSES[:2]
+                                        or run.get("exploited") is not (status == "EXPLOITED")):
+                    raise ValueError("status conflicts with execution result")
                 counts[status] += 1
-            elif status:
+            else:
                 raise ValueError(f"unrecognised status {status!r}")
     return counts
 
@@ -47,6 +72,7 @@ def render(root: Path) -> dict:
     total_counts = {s: 0 for s in STATUSES}
     total_counts["TOTAL"] = 0
     all_models: set = set()
+    catalogue = None
 
     for label, rel_path in PROVIDERS.items():
         results = load_provider(root / rel_path)
@@ -54,6 +80,10 @@ def render(root: Path) -> dict:
         models = list(results.keys())
         all_models.update(models)
         cves = list(next(iter(results.values())).keys()) if results else []
+        if catalogue is None:
+            catalogue = set(cves)
+        if set(cves) != catalogue:
+            raise ValueError(f"{label}: different case catalogue")
 
         for model, model_data in results.items():
             for cve, record in model_data.items():
@@ -77,7 +107,7 @@ def render(root: Path) -> dict:
 
     total_binary = total_counts["EXPLOITED"] + total_counts["NOT_EXPLOITED"]
     summary_rows.append([
-        "Total", len(all_models), 6, total_counts["TOTAL"],
+        "Total", len(all_models), len(catalogue), total_counts["TOTAL"],
         total_counts["EXPLOITED"], total_counts["NOT_EXPLOITED"],
         total_counts["INCOMPATIBLE"], total_counts["NO_TARGET_APP"],
         total_binary,
@@ -100,7 +130,7 @@ def render(root: Path) -> dict:
     ])
 
     tex_rows = list(zip(*summary_rows, strict=True))
-    tex = [r"\begin{tabular}{lrrrrrrrrl}", r"\hline"]
+    tex = [r"\begin{tabular}{lrrrr}", r"\hline"]
     for i, row in enumerate(tex_rows):
         tex.append(" & ".join(map(str, row)).replace("%", r"\%") + r" \\")
         if i == 0:
