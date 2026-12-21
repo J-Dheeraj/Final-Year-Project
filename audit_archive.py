@@ -46,6 +46,8 @@ def inventory(root):
                     raise ValueError(f"{path}: invalid reference {field}")
                 if any(part in ("", ".", "..") for part in value.split("/")):
                     raise ValueError(f"{path}: unsafe reference {field}")
+                if value == "manifest.json" or value.endswith("/manifest.json"):
+                    raise ValueError(f"{path}: artifact cannot reference a manifest file")
                 references.add((path.parent.relative_to(root) / value).as_posix())
             key = (run, case)
             if key in runs:

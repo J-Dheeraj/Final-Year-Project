@@ -50,6 +50,25 @@ jobs:
       - name: Check December evidence tables are up to date
         run: python december_tables.py --check
 
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install ruff
+        run: pip install ruff
+
+      - name: Lint with ruff
+        run: >
+          ruff check
+          scan_results.py audit_archive.py cve_watcher.py
+          december_tables.py study_tables.py evidence_io.py study_reporting.py
+          tests/
+
   dependency-audit:
     runs-on: ubuntu-latest
     steps:

@@ -71,6 +71,8 @@ def observation(path):
         raise ValueError(f"{path}: positive verdict without attempt")
     if verdict == "confirmed_fix" and validated is not True:
         raise ValueError(f"{path}: unsupported confirmed fix")
+    if data.get("dynamically_confirmed") is False and verdict in ("confirmed_fix", "heuristic_fix_screened"):
+        raise ValueError(f"{path}: positive fix verdict requires confirmed exploitation")
     review = validated is True and verdict not in ("confirmed_fix", "heuristic_fix_screened")
     return dict(attempted=attempted, validated=validated, review_required=review,
                 pipeline_id=doc.get("pipeline_id"), run_id=doc.get("run_id"),
@@ -80,6 +82,7 @@ def observation(path):
 
 def audit(root, expected=()):
     models = {}
+    pipeline_ids = {}
     for folder in sorted(root.iterdir()):
         if not folder.is_dir():
             continue
@@ -90,7 +93,15 @@ def audit(root, expected=()):
             key = path.stem.upper()
             if key in cases:
                 raise ValueError(f"{folder}: duplicate {key}")
-            cases[key] = observation(path)
+            rec = observation(path)
+            pid = rec.get("pipeline_id")
+            if pid is not None:
+                if pid in pipeline_ids:
+                    raise ValueError(
+                        f"{path}: duplicate pipeline_id {pid!r} also in {pipeline_ids[pid]}"
+                    )
+                pipeline_ids[pid] = rec["source"]
+            cases[key] = rec
         if cases:
             unknown = sorted(k for k, v in cases.items() if v["confirmed"] is None)
             models[folder.name] = dict(

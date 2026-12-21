@@ -143,8 +143,11 @@ class SeenStore:
         if self._path.exists():
             try:
                 return set(json.loads(self._path.read_text(encoding="utf-8")))
-            except Exception:
-                pass
+            except Exception as exc:
+                logging.warning(
+                    "seen-CVE store at %s is corrupt and will be ignored: %s",
+                    self._path, exc,
+                )
         return set()
 
     def _save(self) -> None:
@@ -621,7 +624,7 @@ def main() -> None:
         f"no_probe={args.no_probe}  workers={args.workers}  "
         f"seen={len(seen)} CVEs"
     )
-    log.info(f"Pipeline : cve_pipeline (direct import — NVD + GHSA supported)")
+    log.info("Pipeline : cve_pipeline (direct import — NVD + GHSA supported)")
     if repos:
         gh_token = os.environ.get("GITHUB_TOKEN", "")
         auth_note = "authenticated" if gh_token else "unauthenticated (public only)"

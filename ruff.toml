@@ -1,0 +1,11 @@
+line-length = 120
+exclude = ["cve_pipeline.py"]
+
+[lint]
+select = ["E", "F"]
+ignore = [
+    "E501",   # line too long (enforced by line-length above)
+    "E402",   # module level import not at top of file
+    "F403",   # star imports
+    "F405",   # names from star imports
+]
