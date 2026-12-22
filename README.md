@@ -650,8 +650,8 @@ cost/time breakdown are in
 
 **September evidence audit.** Across 48 local records, 17 confirmation flags are true, 22 false and 9 null. That gives 17/39 among recorded binary outcomes and 17/48 across planned pairs. Of the 48 records, 17 have `patch_attempted=true` and all 17 record `patch_validated=false`. The other 31 have no attempt. No local record contains a patch verdict. Thus 0/17 attempts passed this check. The data do not establish that all 48 attempts failed.
 
-Confirmation rate did not track parameter count: `qwen2.5-coder:7b`
-outperformed both `gemma2:9b` (0/6) and `codellama:13b` (2/6).
+Four of 17 local positives have failed live generation flags, three with Qwen 1.5B and one with CodeLlama 13B. Across six cases per model, the pipeline with `qwen2.5-coder:7b`
+recorded five positives, compared with zero for `gemma2:9b` and two for `codellama:13b`.
 
 **Six hosted Claude model snapshots** (`claude-haiku-4-5`,
 `claude-sonnet-4-6`, `claude-sonnet-5`, `claude-opus-4-6`,
@@ -660,7 +660,7 @@ total, with real per-call token accounting and a per-call cost estimate
 (the Claude CLI's structured JSON output mode exposes this directly,
 though Anthropic's own documentation labels the figure a list-price
 estimate, not verified billing):
-**all six models confirmed all six exploits (36/36)**. Patch generation
+**The pipeline recorded 36/36 positive confirmation flags.** The Sonnet 5 run for CVE-2026-78683 recorded failed live generation, so 35 positive records also have successful live generation. Patch generation
 remained the harder problem even at this larger scale: every model
 reached only 4–5 of 6 `confirmed_fix` verdicts under the corrected
 validator below. The cheapest model tested (Haiku 4.5) also tied for

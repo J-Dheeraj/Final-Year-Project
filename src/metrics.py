@@ -1,4 +1,4 @@
-"""Experiment/metrics harness — scores reports/*/report.json the way
+"""Experiment/metrics harness — scores reports/CVE-*/report.json the way
 AIxCC/OSS-CRS report results: bugs confirmed, PoV rate, patch-validation
 rate, wall-clock time, and an LLM-call count as a crude budget proxy.
 
@@ -10,7 +10,7 @@ root; writes reports/METRICS.md and prints a summary to stdout.
 """
 from __future__ import annotations
 
-import json
+from evidence_io import read_json
 import statistics
 from pathlib import Path
 
@@ -21,10 +21,17 @@ REPORTS_DIR = REPO_ROOT / "reports"
 def _load_reports() -> list[dict]:
     reports = []
     for path in sorted(REPORTS_DIR.glob("CVE-*/report.json")):
-        try:
-            reports.append(json.loads(path.read_text(encoding="utf-8")))
-        except (json.JSONDecodeError, OSError):
-            continue
+        data = read_json(path.read_bytes(), path)
+        if not isinstance(data, dict):
+            raise ValueError(f"{path}: expected an object")
+        art = data.get("exploit_artifacts")
+        if art is not None and not isinstance(art, dict):
+            raise ValueError(f"{path}: invalid artifact record")
+        for key in ("dynamically_confirmed", "executed", "patch_attempted", "patch_validated"):
+            value = (art or {}).get(key)
+            if value is not None and type(value) is not bool:
+                raise ValueError(f"{path}: invalid {key}")
+        reports.append(data)
     return reports
 
 
@@ -48,6 +55,7 @@ def compute_metrics() -> dict:
     if n == 0:
         return {"n_cves": 0}
 
+    observed = sum((r.get("exploit_artifacts") or {}).get("dynamically_confirmed") is not None for r in reports)
     confirmed = [r for r in reports if (r.get("exploit_artifacts") or {}).get("dynamically_confirmed")]
     executed  = [r for r in reports if (r.get("exploit_artifacts") or {}).get("executed")]
     patch_attempted = [r for r in reports if (r.get("exploit_artifacts") or {}).get("patch_attempted")]
@@ -62,7 +70,7 @@ def compute_metrics() -> dict:
         if (r.get("exploit_artifacts") or {}).get("dynamically_confirmed"):
             slot["confirmed"] += 1
 
-    elapsed = [r.get("elapsed_s", 0.0) for r in reports if r.get("elapsed_s")]
+    elapsed = [r.get("elapsed_s", 0.0) for r in reports if r.get("elapsed_s") is not None]
     llm_calls = [_llm_call_estimate(r) for r in reports]
 
     # Real (not estimated) totals from the live-LLM Gate-1/2 instrumentation
@@ -78,6 +86,7 @@ def compute_metrics() -> dict:
 
     return {
         "n_cves": n,
+        "n_observed": observed,
         "n_confirmed": len(confirmed),
         "pov_confirmation_rate": round(len(confirmed) / n, 3),
         "n_executed": len(executed),
@@ -92,6 +101,7 @@ def compute_metrics() -> dict:
         "elapsed_s_median": round(statistics.median(elapsed), 2) if elapsed else None,
         "llm_calls_total_estimate": sum(llm_calls),
         "llm_calls_mean_estimate": round(statistics.mean(llm_calls), 2) if llm_calls else 0,
+        "field_counts": [len(v) for v in (llm_duration, llm_in_tok, llm_out_tok, llm_cost)],
         "n_with_real_llm_metrics": n_with_real_llm_metrics,
         "llm_duration_s_total": round(sum(llm_duration), 2) if llm_duration else None,
         "llm_input_tokens_total": sum(llm_in_tok) if llm_in_tok else None,
@@ -104,18 +114,28 @@ def render_markdown(m: dict) -> str:
     if m.get("n_cves", 0) == 0:
         return "# Metrics\n\nNo reports found under reports/CVE-*/report.json.\n"
 
+    fields = []
+    for key, label, count in zip(
+        ("llm_duration_s_total", "llm_input_tokens_total", "llm_output_tokens_total", "llm_cost_usd_total"),
+        ("duration (s)", "input tokens", "output tokens", "estimated cost (USD)"),
+        m["field_counts"], strict=True,
+    ):
+        value = m[key] if count else "unavailable"
+        fields.append(f"{label}: {value} ({count}/{m['n_cves']} records)")
     lines = [
         "# Pipeline metrics",
         "",
-        "Computed by `python -m src.metrics` directly from `reports/*/report.json` "
+        "Computed by `python -m src.metrics` directly from `reports/CVE-*/report.json` "
         "already on disk — no re-run, no estimation beyond what's noted.",
         "",
         f"- CVEs in catalog: **{m['n_cves']}**",
-        f"- Dynamically confirmed (PoV rate): **{m['n_confirmed']}/{m['n_cves']} "
+        f"- Confirmed across catalogue: **{m['n_confirmed']}/{m['n_cves']} "
         f"({m['pov_confirmation_rate']:.0%})**",
+        f"- Binary confirmation flags: {m['n_observed']}/{m['n_cves']}. "
+        f"Indeterminate: {m['n_cves'] - m['n_observed']}",
         f"- Self-improvement (Stage 3.7) invoked: **{m['n_self_improved']}**",
         f"- Patch attempted (Stage 3.8): **{m['n_patch_attempted']}**",
-        f"- Patch validated: **{m['n_patch_validated']}"
+        f"- Historical patch validation flag true: **{m['n_patch_validated']}"
         + (f"/{m['n_patch_attempted']} ({m['patch_validation_rate']:.0%})**"
            if m['patch_validation_rate'] is not None else " (none attempted)**"),
         (f"- Wall-clock per CVE: mean **{m['elapsed_s_mean']}s**, "
@@ -124,13 +144,7 @@ def render_markdown(m: dict) -> str:
          "- Wall-clock per CVE: not available (older reports predate `elapsed_s`)"),
         f"- LLM calls per CVE (estimate, undercounts Stage 2/3.5): "
         f"mean **{m['llm_calls_mean_estimate']}**, total **{m['llm_calls_total_estimate']}**",
-        (f"- Real live-model cost, {m['n_with_real_llm_metrics']}/{m['n_cves']} CVEs with "
-         f"the new instrumentation: **{m['llm_duration_s_total']}s** total run time, "
-         f"**{m['llm_input_tokens_total']}** input / **{m['llm_output_tokens_total']}** "
-         f"output tokens, **${m['llm_cost_usd_total']}** total cost"
-         if m['n_with_real_llm_metrics'] else
-         "- Real live-model cost: not available (no report yet carries total_llm_* — "
-         "run with the live-LLM Gate 1/2 instrumentation to populate this)"),
+        "- Archived top-level model fields (revision calls may be omitted) — " + ", ".join(fields),
         "",
         "## By vulnerability class",
         "",
