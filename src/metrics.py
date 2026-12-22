@@ -24,6 +24,8 @@ def _load_reports() -> list[dict]:
         data = read_json(path.read_bytes(), path)
         if not isinstance(data, dict):
             raise ValueError(f"{path}: expected an object")
+        if data.get("cve_id", path.parent.name) != path.parent.name:
+            raise ValueError(f"{path}: conflicting case ID")
         art = data.get("exploit_artifacts")
         if art is not None and not isinstance(art, dict):
             raise ValueError(f"{path}: invalid artifact record")
@@ -31,6 +33,8 @@ def _load_reports() -> list[dict]:
             value = (art or {}).get(key)
             if value is not None and type(value) is not bool:
                 raise ValueError(f"{path}: invalid {key}")
+        if (art or {}).get("patch_validated") is True and art.get("patch_attempted") is not True:
+            raise ValueError(f"{path}: validation without an attempt")
         reports.append(data)
     return reports
 
@@ -91,10 +95,16 @@ def compute_metrics() -> dict:
         "pov_confirmation_rate": round(len(confirmed) / n, 3),
         "n_executed": len(executed),
         "n_self_improved": len(refined),
+        "n_attempt_flags": sum((r.get("exploit_artifacts") or {}).get("patch_attempted") is not None
+                               for r in reports),
+        "n_validation_flags": sum(r["exploit_artifacts"].get("patch_validated") is not None
+                                  for r in patch_attempted),
         "n_patch_attempted": len(patch_attempted),
         "n_patch_validated": len(patch_validated),
         "patch_validation_rate": (
-            round(len(patch_validated) / len(patch_attempted), 3) if patch_attempted else None
+            round(len(patch_validated) / len(patch_attempted), 3)
+            if patch_attempted and all(r["exploit_artifacts"].get("patch_validated") is not None
+                                       for r in patch_attempted) else None
         ),
         "by_vuln_class": by_class,
         "elapsed_s_mean": round(statistics.mean(elapsed), 2) if elapsed else None,
@@ -134,10 +144,12 @@ def render_markdown(m: dict) -> str:
         f"- Binary confirmation flags: {m['n_observed']}/{m['n_cves']}. "
         f"Indeterminate: {m['n_cves'] - m['n_observed']}",
         f"- Self-improvement (Stage 3.7) invoked: **{m['n_self_improved']}**",
-        f"- Patch attempted (Stage 3.8): **{m['n_patch_attempted']}**",
-        f"- Historical patch validation flag true: **{m['n_patch_validated']}"
-        + (f"/{m['n_patch_attempted']} ({m['patch_validation_rate']:.0%})**"
-           if m['patch_validation_rate'] is not None else " (none attempted)**"),
+        f"- Recorded patch attempts: {m['n_patch_attempted']}. "
+        f"Attempt flags available: {m['n_attempt_flags']}/{m['n_cves']}",
+        f"- Positive historical validation flags: {m['n_patch_validated']}. "
+        f"Validation flags available for {m['n_validation_flags']} recorded attempts. "
+        + (f"Pass rate: {m['patch_validation_rate']:.0%}" if m['patch_validation_rate'] is not None
+           else "Pass rate unavailable."),
         (f"- Wall-clock per CVE: mean **{m['elapsed_s_mean']}s**, "
          f"median **{m['elapsed_s_median']}s**"
          if m['elapsed_s_mean'] is not None else
@@ -158,9 +170,33 @@ def render_markdown(m: dict) -> str:
     return "\n".join(lines)
 
 
+def job_coverage(path: Path) -> str:
+    rows = read_json(path.read_bytes(), path)
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("missing job rows")
+    pairs = set()
+    for row in rows:
+        if not isinstance(row, dict) or not all(isinstance(row.get(k), str) and row[k].strip()
+                                                for k in ("model", "cve", "status")):
+            raise ValueError("invalid job record")
+        pair = row["model"], row["cve"]
+        if pair in pairs:
+            raise ValueError("duplicate model and case")
+        pairs.add(pair)
+    models = {m for m, _ in pairs}
+    cases = {c for _, c in pairs}
+    ok = sum(r["status"] == "ok" for r in rows)
+    return (f"## December job coverage\n\nSource: [{path.name}]({path.name})\n\n"
+            f"{len(models)} models and {len(cases)} cases. {len(pairs)} distinct pairs. "
+            f"{ok} jobs marked OK. Job status alone establishes neither confirmation "
+            "nor patch acceptance. This cohort is separate from the catalogue above.\n")
+
+
 def main() -> None:
-    m = compute_metrics()
-    md = render_markdown(m)
+    md = render_markdown(compute_metrics())
+    jobs = REPORTS_DIR / "delta_harness2_2026-12-14_summary.json"
+    if jobs.exists():
+        md += "\n" + job_coverage(jobs)
     out = REPORTS_DIR / "METRICS.md"
     out.write_text(md, encoding="utf-8")
     print(md)

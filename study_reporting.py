@@ -40,10 +40,18 @@ def assemble_report(deps, advisory_json, analysis_json, ssrf_probe_json):
     analysis = report_input(analysis_json, "analysis", issues)
     probe = report_input(ssrf_probe_json, "probe", issues)
 
-    # Risk rating
-    cvss  = advisory.get("cvss_score") or 0.0
-    risk  = "CRITICAL" if cvss >= 9 else "HIGH" if cvss >= 7 else \
-            "MEDIUM"   if cvss >= 4 else "LOW"  if cvss > 0  else "UNKNOWN"
+    for stage, record in (("advisory", advisory), ("analysis", analysis), ("probe", probe)):
+        if record.get("cve_id", deps.cve_id) != deps.cve_id:
+            issues.append(f"{stage}: conflicting CVE ID")
+            record.clear()
+
+    cvss = advisory.get("cvss_score")
+    if cvss is None:
+        risk = "UNKNOWN"
+    elif cvss == 0:
+        risk = "NONE"
+    else:
+        risk = "CRITICAL" if cvss >= 9 else "HIGH" if cvss >= 7 else "MEDIUM" if cvss >= 4 else "LOW"
 
     # One-paragraph summary
     pkg   = advisory.get("package_name",  "unknown package")
@@ -64,7 +72,7 @@ def assemble_report(deps, advisory_json, analysis_json, ssrf_probe_json):
 
     summary = (
         f"{advisory.get('cve_id', deps.cve_id)} affects {pkg} ({eco}) with a "
-        f"{sev} severity {vcls} (CVSS {cvss or 'N/A'}). "
+        f"{sev} severity {vcls} (CVSS {cvss if cvss is not None else 'N/A'}). "
         f"Affected versions: {', '.join(aff) or 'see advisory'}. "
         f"Patched: {', '.join(pat) or 'no patched version recorded'}."
         f"{probe_line}"

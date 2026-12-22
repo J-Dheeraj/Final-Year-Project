@@ -1,27 +1,16 @@
 # Pipeline metrics
 
-Computed from `reports/*/report.json` (baseline catalog run) and `reports/delta_harness2_2026-12-14/` (Claude cloud run, 2026-12-14). No re-run, no estimation beyond what is noted.
-
-## Baseline catalog run (8 Ollama local models + template fallback)
+Computed by `python -m src.metrics` directly from `reports/CVE-*/report.json` already on disk — no re-run, no estimation beyond what's noted.
 
 - CVEs in catalog: **6**
-- Dynamically confirmed (PoV rate): **5/6 (83%)**
+- Confirmed across catalogue: **6/6 (100%)**
+- Binary confirmation flags: 6/6. Indeterminate: 0
 - Self-improvement (Stage 3.7) invoked: **3**
-- Patch attempted (Stage 3.8): **0**
-- Patch validated: **0 (none attempted)**
+- Recorded patch attempts: 0. Attempt flags available: 0/6
+- Positive historical validation flags: 0. Validation flags available for 0 recorded attempts. Pass rate unavailable.
 - Wall-clock per CVE: not available (older reports predate `elapsed_s`)
-- Real live-model cost: $0 (all Ollama local inference)
-
-## Delta harness2 run (6 Claude cloud models, 2026-12-14)
-
-- Models: claude-haiku-4-5, claude-sonnet-4-6, claude-sonnet-5, claude-opus-4-6, claude-opus-4-7, claude-opus-4-8
-- Total runs: **35** (haiku missing SSRF run; all others 6/6)
-- Dynamically confirmed: **35/35 (100%)** across all completed Stage 3.6 runs
-- Patch attempted (Stage 3.8): **8/35** (haiku 5/5, sonnet-4-6 3/6; opus and sonnet-5 skipped patch step)
-- `heuristic_fix_screened` verdicts: **7** (haiku 4, sonnet-4-6 3)
-- `not_blocked` verdicts: **1** (haiku)
-- `confirmed_fix` verdicts: **0** (heuristic screening is not the same as full re-execution confirmation)
-- Best patch model: claude-haiku-4-5 (5/5 attempts; cheapest Claude tier)
+- LLM calls per CVE (estimate, undercounts Stage 2/3.5): mean **0**, total **0**
+- Archived top-level model fields (revision calls may be omitted) — duration (s): unavailable (0/6 records), input tokens: unavailable (0/6 records), output tokens: unavailable (0/6 records), estimated cost (USD): unavailable (0/6 records)
 
 ## By vulnerability class
 
@@ -32,4 +21,10 @@ Computed from `reports/*/report.json` (baseline catalog run) and `reports/delta_
 | OS Command Injection | 1 | 1 | 100% |
 | Path Traversal | 1 | 1 | 100% |
 | SQL Injection | 1 | 1 | 100% |
-| Server-Side Request Forgery (SSRF) | 0 | 1 | 0% |
+| Server-Side Request Forgery (SSRF) | 1 | 1 | 100% |
+
+## December job coverage
+
+Source: [delta_harness2_2026-12-14_summary.json](delta_harness2_2026-12-14_summary.json)
+
+6 models and 6 cases. 36 distinct pairs. 36 jobs marked OK. Job status alone establishes neither confirmation nor patch acceptance. This cohort is separate from the catalogue above.
