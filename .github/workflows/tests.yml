@@ -50,22 +50,13 @@ jobs:
       - name: Check December evidence tables are up to date
         run: python december_tables.py --check
 
-      - name: Check README reflects December evidence totals
+      - name: Install PDF text extractor
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
+      - name: Check report release and README evidence rows
         run: |
-          # Key figures from docs/evidence/december.md Total row must appear in README.md.
-          # december_tables.py --check already confirmed the evidence file is current,
-          # so we only need to verify the README is consistent with it.
-          TOTAL_PAIRS=$(python3 -c "
-          import re, pathlib
-          md = pathlib.Path('docs/evidence/december.md').read_text()
-          m = re.search(r'\|\s*Total\s*\|[^|]*\|[^|]*\|\s*(\d+)', md)
-          print(m.group(1) if m else 'NOT_FOUND')
-          ")
-          echo "December total pairs: $TOTAL_PAIRS"
-          if ! grep -qF "$TOTAL_PAIRS" README.md; then
-            echo "ERROR: README.md does not contain December total pairs ($TOTAL_PAIRS)" >&2
-            exit 1
-          fi
+          python -m unittest discover -s tests -p test_report_tables.py
+          python verify_report.py
 
   lint:
     runs-on: ubuntu-latest
@@ -84,6 +75,7 @@ jobs:
           ruff check
           scan_results.py audit_archive.py cve_watcher.py
           december_tables.py study_tables.py evidence_io.py study_reporting.py
+          study_rosters.py verify_report.py free5gc_full_deployment/figures/generate_result_plots.py
           tests/
 
   dependency-audit:

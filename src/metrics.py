@@ -11,6 +11,8 @@ root; writes reports/METRICS.md and prints a summary to stdout.
 from __future__ import annotations
 
 from evidence_io import read_json
+from study_rosters import require_pairs
+import math
 import statistics
 from pathlib import Path
 
@@ -35,6 +37,17 @@ def _load_reports() -> list[dict]:
                 raise ValueError(f"{path}: invalid {key}")
         if (art or {}).get("patch_validated") is True and art.get("patch_attempted") is not True:
             raise ValueError(f"{path}: validation without an attempt")
+        if (art or {}).get("dynamically_confirmed") is True and art.get("executed") is False:
+            raise ValueError(f"{path}: confirmation contradicts execution flag")
+        for key in ("elapsed_s", "total_llm_duration_s", "total_llm_cost_usd",
+                    "total_llm_input_tokens", "total_llm_output_tokens"):
+            value = data.get(key)
+            if value is None:
+                continue
+            if (type(value) not in (int, float) or value < 0
+                    or (type(value) is float and not math.isfinite(value))
+                    or (key.endswith("_tokens") and type(value) is not int)):
+                raise ValueError(f"{path}: invalid {key}")
         reports.append(data)
     return reports
 
@@ -183,6 +196,7 @@ def job_coverage(path: Path) -> str:
         if pair in pairs:
             raise ValueError("duplicate model and case")
         pairs.add(pair)
+    require_pairs("Claude", pairs)
     models = {m for m, _ in pairs}
     cases = {c for _, c in pairs}
     ok = sum(r["status"] == "ok" for r in rows)

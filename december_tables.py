@@ -5,6 +5,7 @@ from io import StringIO
 from pathlib import Path
 
 from evidence_io import read_json
+from study_rosters import require_pairs
 
 PROVIDERS = {
     "Claude": "real_upstream_case/claude_harness_results.json",
@@ -76,6 +77,7 @@ def render(root: Path) -> dict:
 
     for label, rel_path in PROVIDERS.items():
         results = load_provider(root / rel_path)
+        require_pairs(label, ((name, case) for name, row in results.items() for case in row))
         counts = count_statuses(results)
         models = list(results.keys())
         all_models.update(models)

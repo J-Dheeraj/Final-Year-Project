@@ -1,0 +1,12 @@
+\begin{tikzpicture}[x=1.02cm,y=2.55cm,font=\small]
+\foreach \x in {0,2,...,10}{\draw[black!12] (\x,3.55)--(\x,5.4);\node[below] at (\x,3.55) {\x};}
+\foreach \y in {4,5}{\draw[black!30] (0,\y)--(10,\y);\node[left] at (0,\y) {\y};}
+\node[rotate=90] at (-.8,4.48) {Screening passes out of six};
+\node at (5,3.16) {Estimated cost for six cases (USD)};
+\fill[teal!75!black] (1.81,5) circle (3pt) node[above,black] {Haiku 4.5};
+\fill[teal!75!black] (8.04,4) circle (3pt) node[above,black] {Opus 4.6};
+\fill[teal!75!black] (5.52,5) circle (3pt) node[above,black] {Opus 4.7};
+\fill[teal!75!black] (9.04,5) circle (3pt) node[above,black] {Opus 4.8};
+\fill[teal!75!black] (4.50,4) circle (3pt) node[above,black] {Sonnet 4.6};
+\fill[teal!75!black] (4.26,4) circle (3pt) node[below left,black] {Sonnet 5};
+\end{tikzpicture}

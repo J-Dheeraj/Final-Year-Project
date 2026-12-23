@@ -4,6 +4,7 @@
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage{graphicx}
+\usepackage{tikz}
 \usepackage{amsmath}
 \usepackage{setspace}
 \usepackage{titlesec}
@@ -57,7 +58,7 @@ A patch can stop a test from reproducing a vulnerability while also breaking the
 
 In September, the pipeline recorded 17 positive, 22 negative and nine indeterminate outcomes across 48 local model--case pairs. A separate hosted comparison recorded 36 positives across 36 pairs. Four local positives and one hosted positive occurred despite a recorded failure of live generation. These counts therefore measure the complete workflow. None of the 17 local patch attempts passed the recorded check. In the hosted comparison, 27 patches passed a heuristic screen, but 14 of those returned non-200 responses to a benign request. Interpreting those responses requires knowing what the application should return. Six surviving patches, including one rejected by the earlier screen, passed a separate check of selected response content.
 
-Only 46 of 222 December package observations had a binary label. Of these, 43 included a nested execution result. The remaining 176 involved incompatible outputs or unavailable targets. These categories limit comparisons between cohorts. In free5GC, four selected handlers shared a single underlying defect. The study distinguishes a positive reproduction signal, a preliminary patch screen and evidence that selected legitimate operations still work. The experiments support bounded claims about the cases examined.
+The December package study recorded binary labels for 46 of 222 model--case pairs. Of those 46, 43 contained nested execution results. The other 176 pairs involved incompatible outputs or unavailable targets. In a separate free5GC study, reachability filtering narrowed 102 functions in one file to four handlers that shared one defect. These results show why a patch assessment must report what was executed, how the system judged the outcome and which legitimate operations were checked.
 
 \chapter*{Acknowledgements}
 \addcontentsline{toc}{chapter}{Acknowledgements}
@@ -507,7 +508,7 @@ Round 5 & 5/6 (83\%) & +1 \\
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\textwidth]{figures/confirmation_rate_by_round.png}
+\input{figures/rounds.tex}
 \caption{Dynamic confirmation rate across the five catalogue verification rounds (Table~\ref{tab:confirmation-rounds}). The non-monotonic dip at Round 3 and the jump at Round 4 are discussed in Section~\ref{sec:confirmation-rate-progression}.}
 \label{fig:confirmation-rate-by-round}
 \end{figure}
@@ -1038,7 +1039,7 @@ Opus 4.8 & 6/6 & 5 & 1 & 0 & \$9.04 \\
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\textwidth]{figures/cost_vs_pass_rate.png}
+\input{figures/hosted_cost.tex}
 \caption{Estimated cost for six cases against the number of heuristic screening passes per hosted model (Table~\ref{tab:claude-multi-model}). The horizontal axis uses CLI estimates in USD. Haiku~4.5 tied for the most passes at the lowest estimated cost.}
 \label{fig:cost-vs-pass-rate}
 \end{figure}
@@ -1373,13 +1374,23 @@ The multi-model comparison's single-shot, non-repeated design (one run per CVE p
 
 \section{Summary and Implications}
 
-RQ1 produced different yields across controlled cohorts. For RQ2, 14 of 27 historical acceptances returned a non-200 response on a legitimate request. That result called for an application-specific check rather than an automatic failure classification. For RQ3, 176 of 222 package records lacked a binary outcome. For RQ4, filtering reduced the candidate set from 102 functions to four in one file. This measures reduction in review scope, without establishing recall across the repository.
+\paragraph{RQ1. How often did the workflow confirm the reported behaviour?} The local comparison recorded 17 positives in 39 binary observations, with nine further observations indeterminate. The hosted comparison recorded 36 positives in 36 observations. Five positives across the two cohorts coincided with failed live generation, so these figures measure the workflow as a whole.
+
+\paragraph{RQ2. What did a passing patch establish?} Of 27 hosted screening passes, 14 returned a non-200 response to a benign request. A response code alone cannot determine whether the request behaved correctly. The six available artifacts passed the stronger content checks. Their availability limits what this reassessment can establish about the remaining patches.
+
+\paragraph{RQ3. Did the results transfer to upstream software?} The individual case studies document behaviour under their stated conditions. Only 46 of 222 package pairs had binary labels, and only 43 of those contained nested execution results. The missing observations prevent a reliable comparison of providers.
+
+\paragraph{RQ4. How far did filtering reduce review scope?} The free5GC study narrowed 102 functions to four in one file, a reduction of 96.1\%. The study did not measure how many relevant functions the filter missed across the repository.
 
 \chapter{Conclusion}
 
 \section{Summary of the Project}
 
-This project set out to extend an existing exploit-confirmation prototype so that suspected vulnerabilities could be confirmed and candidate fixes evaluated with genuine evidence, rather than accepted on the strength of a plausible-sounding generated artifact alone. Two complementary capabilities were built and evaluated toward this goal. The main pipeline advanced a CVE from advisory intake through classification, exploit-artifact generation, dynamic execution, self-improvement, and patch generation and validation, evaluated across five rounds against a six-CVE catalogue and, separately, across eight locally hosted models. A second, independent capability ported and extended an earlier reachability-filtering prototype to operate on real, disclosed free5GC source, narrowing a real 102-function file to 4 relevant functions and verifying a generated patch against the genuine upstream project; the DELETE handler (CVE-2026-40246) was first runtime-confirmed using a minimal MongoDB-only harness, and a fuller deployment with a real free5GC NRF subsequently extended runtime confirmation to all four selected handlers (CVE-2026-40245 through CVE-2026-40248), rather than compiled but never executed, making free5GC the project's most complete demonstration of the full exploit-confirmation-and-patch-validation methodology against a real, disclosed, compiled upstream vulnerability.
+This project extended an existing prototype to test two separate claims about a proposed fix. Does the previously observed failure stop recurring? Does the application still handle legitimate requests correctly? In one controlled case an application crash satisfied the earlier screen. That case motivated a closer examination of how the workflow assigns patch verdicts.
+
+The evaluation covered five rounds on six controlled reproductions, comparisons across eight local and six hosted models, and a separate package study. Each experiment measured a different part of the workflow. The hosted comparison illustrates the distinction especially clearly. All 36 runs recorded a positive confirmation, 27 passed a heuristic patch screen, and only six artifacts were available for stronger checks. One of those six had failed the earlier screen.
+
+The free5GC case study examined four handlers in a partial deployment. The main runtime checks covered all four with OAuth2 enforcement disabled. The follow-up with enforcement enabled covered two read handlers. In the four-handler model comparisons, one proposed change came from a model and three came from deterministic rules. The unit of evaluation was the combined workflow.
 
 \section{Objective Closure}
 
@@ -1956,11 +1967,11 @@ The fix must make this exact harness survive without crashing.
 \chapter{Repository and Artifact Access}
 \label{app:repo-access}
 
-The tracked reports, session logs, prompts, and source code referenced in this thesis are version-controlled and publicly accessible rather than reproduced in full here; some individual generated artifacts (for example, a specific run's exploit or target file written to a temporary sandbox directory during a single evaluation session) are referenced by the machine path recorded at the time and are not themselves preserved in the repository, only the structured JSON report summarising that run. This appendix, together with Appendices~\ref{app:reproducibility} and~\ref{app:trace-excerpts}, is intended to support an audit trail for this thesis's specific claims; full verification of a specific raw response, log, or generated artifact not reproduced here still requires the cited repository records, since some individual artifacts are referenced by path rather than preserved, per the caveat above. The repository itself is offered for anyone wanting to go further (re-run a case, inspect a full prompt, read a session log in full), with that same caveat for any artifact an examiner may want that was not itself committed.
+The repository contains the source, study tables and retained reports used for this analysis. A recorded path to a temporary file identifies where an artifact existed during a run. It does not establish that the file remains available. When only a summary survives, a reader can audit the recorded label but cannot independently replay the original artifact from that summary alone.
 
 \begin{itemize}
 \item \textbf{Repository}: \url{https://github.com/J-Dheeraj/Final-Year-Project}
-\item \textbf{Evidence snapshot}: \url{https://github.com/J-Dheeraj/Final-Year-Project/tree/80ecd6019f88dc553826cfeae1a2851538b8da1a}. This identifies the reviewed repository, not the execution revision for every experiment. The September and December tables are under \path{docs/evidence/}. Run \texttt{python study\_tables.py --check} and \texttt{python december\_tables.py --check} from the repository root. These checks compare generated files with archived records. They do not validate the thesis text or independently reproduce the observations.
+\item \textbf{Evidence snapshot}: \url{https://github.com/J-Dheeraj/Final-Year-Project/tree/f4768274fd08198a54501a031c5b46529637c37c}. This snapshot identifies the records reviewed for this report. Individual experiments span earlier revisions. The September and December tables are under \path{docs/evidence/}. Run \texttt{python study\_tables.py --check} and \texttt{python december\_tables.py --check} from the repository root. These checks compare generated files with archived records. They do not validate the thesis text or independently reproduce the observations.
 \end{itemize}
 
 \begin{longtable}{@{}p{6.5cm}p{6cm}@{}}
