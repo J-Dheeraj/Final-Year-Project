@@ -706,6 +706,8 @@ The [earlier README](https://github.com/J-Dheeraj/Final-Year-Project/blob/2536eb
 
 The December package study records one status per model and case in the three files below. The archive includes revised or reconstructed results. These totals supersede interim summaries and do not measure first-attempt performance.
 
+Segment C displays this archived package comparison. Run `python december_tables.py --format text` from the repository root for the same read-only summary. It verifies the saved evidence before printing. The hosted cost chart belongs to the separate September comparison.
+
 | Archive | Positive | Negative | Incompatible | No target | Total |
 |---|---:|---:|---:|---:|---:|
 | [Claude](real_upstream_case/claude_harness_results.json) | 12 | 1 | 19 | 4 | 36 |
@@ -760,12 +762,7 @@ heuristic mode, the "no manual config needed" default path). For the newer,
 live-LLM-generated results across 5 rounds, including the first validated
 patch and the JS/TS prototype-pollution case, see "Live-LLM results" above.
 
-Every CVE below has actually been run through this pipeline — real advisory
-fetch, real generated exploit, real subprocess execution against a real
-local target, real exit code. Full raw PowerShell/terminal transcripts for
-each one (separate files, timestamped) are in `reports/live_verification_*.txt`;
-the aggregate catalog data lives in [`reports/CVE_CATALOG.md`](reports/CVE_CATALOG.md)
-and [`reports/METRICS.md`](reports/METRICS.md).
+The six retained [catalogue reports](reports/METRICS.md) dated 12 September 2026 have six positive flags. The [older narrative](reports/CVE_CATALOG.md) records five. Separately, five of the six standalone transcripts dated 16 September returned exit code zero. The exception was CVE-2026-54729. The table below describes the retained catalogue reports. The standalone outcomes are preserved in `reports/live_verification_CVE-*.txt`. The catalogue files omit the patch flags, so they cannot establish a patch pass rate.
 
 | CVE | Package | Class (CWE) | Severity | Dynamically confirmed |
 |---|---|---|---|---|

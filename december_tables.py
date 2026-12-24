@@ -146,20 +146,46 @@ def render(root: Path) -> dict:
     }
 
 
+def display_summary(index: str) -> str:
+    """Show the same archive as the thesis, without classifying missing results."""
+    rows = list(csv.DictReader(StringIO(index)))
+    lines = ["December package study | archived observations",
+             "Provider   Pairs   Positive   Negative   Incompatible   No target"]
+    for label in [*PROVIDERS, "Total"]:
+        selected = [r for r in rows if label == "Total" or r["provider"] == label]
+        pos, neg, inc, missing = (sum(r["status"] == status for r in selected) for status in STATUSES)
+        if pos + neg + inc + missing != len(selected):
+            raise ValueError("unrecognised archived status")
+        lines.append(f"{label:<10}{len(selected):>6}{pos:>11}{neg:>11}{inc:>15}{missing:>12}")
+    binary = [r for r in rows if r["status"] in STATUSES[:2]]
+    positive = sum(r["status"] == "EXPLOITED" for r in binary)
+    nested = sum(r["has_run_result"] == "True" for r in binary)
+    lines += ["", f"Binary labels: {len(binary)}/{len(rows)} pairs.",
+              f"Positive among binary labels: {positive}/{len(binary)}." if binary else "No binary outcomes.",
+              f"Nested results available: {nested} of {len(binary)} binary records.",
+              f"Pairs without a binary label: {len(rows) - len(binary)}.",
+              "Recorded labels do not establish patch correctness or a provider ranking."]
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--format", choices=["text"], help="read-only summary after verifying the evidence")
     args = parser.parse_args()
-    out = Path("docs/evidence")
-    for name, content in render(args.root).items():
+    out = args.root / "docs/evidence"
+    outputs = render(args.root)
+    for name, content in outputs.items():
         target = out / name
-        if args.check:
-            if not target.exists() or target.read_text(encoding="utf-8") != content:
+        if args.check or args.format:
+            if not target.is_file() or target.read_text(encoding="utf-8") != content:
                 parser.error(f"stale or missing {target}")
         else:
             out.mkdir(parents=True, exist_ok=True)
-            target.write_text(content, encoding="utf-8")
+            target.write_text(content, encoding="utf-8", newline="\n")
+    if args.format == "text":
+        print(display_summary(outputs["december.csv"]))
 
 
 if __name__ == "__main__":

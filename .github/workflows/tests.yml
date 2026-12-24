@@ -50,6 +50,12 @@ jobs:
       - name: Check December evidence tables are up to date
         run: python december_tables.py --check
 
+      - name: Verify archived demo output matches the reporting CLI
+        run: |
+          python december_tables.py --format text > "$RUNNER_TEMP/expected-summary.txt"
+          bash demo/segments/c_multimodel_table.sh > "$RUNNER_TEMP/demo-summary.txt"
+          diff -u "$RUNNER_TEMP/expected-summary.txt" "$RUNNER_TEMP/demo-summary.txt"
+
       - name: Install PDF text extractor
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 

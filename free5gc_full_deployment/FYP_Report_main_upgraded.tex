@@ -447,7 +447,7 @@ The methodology rests on several stated assumptions and bounds, listed here indi
 
 Table~\ref{tab:experiment-overview} groups experiments by target, patch source and evidence. Each row has its own denominator. A positive outcome in a controlled reproduction and an observation on an upstream package answer different questions.
 
-\paragraph{Template baseline (12 September 2026).} The six catalogue reports under \path{reports/CVE-*/report.json} each record execution and a positive confirmation flag. The earlier catalogue narrative reported five positives. The difference concerns CVE-2026-54729, whose retained report records a positive flag and exit code zero. The six reports omit the patch-attempt and patch-validation fields. They provide no denominator for a patch pass rate. This template baseline is separate from the five live-model rounds and the two September model comparisons.
+\paragraph{Template baseline (12 September 2026).} The six catalogue reports under \path{reports/CVE-*/report.json} each record execution and a positive confirmation flag. The earlier catalogue narrative reported five positives. The difference concerns CVE-2026-54729, whose retained report records a positive flag and exit code zero. The six reports omit the patch-attempt and patch-validation fields. They provide no denominator for a patch pass rate. This template baseline is separate from the five live-model rounds and the two September model comparisons. A standalone check on 16 September returned exit code zero for five of the six cases (Appendix~\ref{app:live-verification}). The sixth case, CVE-2026-54729, had a different outcome in that environment. The catalogue and standalone records therefore answer different questions.
 
 \begin{landscape}
 \begin{longtable}{@{}p{3.6cm}p{2.3cm}p{2cm}p{2.7cm}p{1.1cm}p{4.3cm}p{1.1cm}@{}}
@@ -531,7 +531,9 @@ The false-acceptance finding above was addressed directly, not merely documented
 
 \textbf{What \texttt{patch\_function\_preserved} does and does not establish.} The benign probe reuses the same generated proof-of-concept script with a fixed, generic non-malicious payload substituted for the exploit's own payload, rather than a class-specific request with a known-correct expected response. \texttt{patch\_function\_preserved} is set to true when that probe's target process executes and the same crash-signature pattern used for \texttt{patch\_exploit\_blocked} does not appear in its log: it does \emph{not} require the benign request to return HTTP 200, does not require the reused proof-of-concept script to itself report success, and does not check any class-specific expected output. A direct audit of every \texttt{confirmed\_fix} verdict in the 36-run hosted-Claude comparison (Section~\ref{sec:claude-multi-model-comparison}), prompted by external review, found that all 27 such verdicts' benign probes were reported as failed by the reused proof-of-concept script's own logic (a generic payload does not trigger that script's exploit-specific success marker), and that only 13 of those 27 returned HTTP 200 on the benign request's final response, with the remaining 14 returning 401, 403, or 400: a clean HTTP-level rejection, not a crash, but also not confirmation that the route handled the legitimate request as intended. Every reading of \texttt{patch\_verdict} = \texttt{confirmed\_fix} in this project from Section~\ref{sec:claude-multi-model-comparison} onward should accordingly be understood as ``the exploit was rejected without a detected crash, and a generic benign request to the same route also completed without a detected crash,'' not as independent confirmation that the route's legitimate behaviour is correct.
 
-\textbf{A stronger, content-verified reassessment.} This limitation was addressed directly: for each of the six main-catalogue vulnerability classes, a real expected malicious result (its response status, recorded for context) and a real expected legitimate result (a class-specific expected-content assertion), both read from the actual generated target/proof-of-concept source, were defined and re-tested against surviving patched artifacts from the 36-run comparison; the malicious side's own check asserts only marker absence, not the recorded status. Locating those artifacts surfaced a further harness gap: only 6 of the original 36 patched targets were available on disk at the time of the reassessment, one per CVE, since Stage 3.5/3.8's artifact writer saves generated files to a shared, non-model-specific path every model touching the same CVE overwrote. Re-testing those 6 available artifacts under the stronger criterion, every one passed: each malicious request's class-specific check found no response marker (recorded statuses 401, 400, 400, 400, 403, and 200), and each legitimate request's response matched real expected content, ranging per class from full JSON-object equality to a specific field value or an HTML substring check, a materially stronger check than the malicious side's marker-absence test even though it is not uniformly exact full-response equality across all six classes. This reassessment also resolved an apparent contradiction: \texttt{claude-opus-4-8}'s surviving CVE-2026-46492 patch, originally recorded \texttt{not\_blocked}, passed this reassessment because the original multi-payload bypass check's alternate payload triggered the generated target's own vulnerability-signalling self-check without the markup ever being capable of executing in a real browser --- a fidelity limitation of the target's signal, not a real bypass. Full methodology and per-CVE values: \texttt{reports/\allowbreak patch\_reassessment\_2026-09-26/\allowbreak RESULTS.md}. This reassessment does not extend to the other 30 of 36 original attempts, whose patched source no longer exists, and the 6 survivors are not a representative sample of the full comparison.
+\textbf{Reassessing the surviving patches.} The 36 hosted runs wrote patched files to a shared location for each CVE. Later runs overwrote earlier files. By 26 September, only the last version for each of the six cases remained. The reassessment record attributes the XSS artifact to Opus~4.8. It does not establish which model produced each of the other five with comparable confidence. The six available files therefore cannot support a model ranking or an estimate for all 36 runs.
+
+Each reassessment checked the content of a legitimate response and the absence of a specified marker in the other response. The recorded status code supplied context. It was not the pass criterion for marker absence. All six passed these bounded checks. The XSS artifact had previously received a \texttt{not\_blocked} verdict because the original screen reacted to text in the response. This discrepancy illustrates how a response marker can misclassify behaviour. The detailed record is \path{reports/patch_reassessment_2026-09-26/RESULTS.md}.
 
 \begin{table}[H]
 \centering
@@ -589,7 +591,7 @@ Table~\ref{tab:real-upstream} reports the full four-way result. Read against the
 \end{tabular}
 \end{table}
 
-This result does not generalise to the other five main-catalogue CVEs, whose targets remain generated reproductions, and involves no LLM-generated patch: it validates this project's own \emph{evaluation methodology} independently of whether an LLM can produce a patch this good, the separate, harder question this chapter's other results address.
+This comparison evaluates the method against an upstream fix. It does not test whether a model could independently produce the same patch. The other five catalogue cases also have separate upstream studies later in this chapter. Their results must be interpreted using the checks reported for each case.
 
 \subsection{Real-Upstream Validation: OpenEMR (GHSA-q366-cv5v-83w8)}
 \label{sec:openemr-validation}
@@ -1086,6 +1088,8 @@ The three positive Ollama records now contain execution fields backfilled from e
 
 The September experiments examined generated reproductions. This follow-up used different environments and collection procedures. Their denominators and acceptance rules differ, so a difference in positive yield cannot be attributed to target fidelity alone.
 
+\paragraph{Presentation of archived results.} Segment C of the project demonstration summarises this December package study. It uses the same provider records as the table above. Its purpose is to show the distribution of recorded outcomes. It contributes no new observations. Figure~\ref{fig:cost-vs-pass-rate} describes the separate September hosted comparison.
+
 \textbf{Wazuh SIEM verification (2026-12-16):} The Wazuh SIEM
 (manager + indexer + dashboard, single-node Docker deployment) was operational
 throughout the PoC harness runs. Alert logs were inspected for the
@@ -1096,14 +1100,14 @@ GPT harness run and the Ollama archived runs.
 # Wazuh alert log: 2026-12-15 window covering exploit runs
 # Alert log: /var/ossec/logs/alerts/alerts.log (13 JSON records total)
 # Timestamps in exploit window (14:00-16:00 UTC):
-2026 Dec 15 14:00:32 (LAPTOP-B1OVIPRN) any->df -P
+2026 Dec 15 14:00:32 (LAB-HOST) any->df -P
   Rule 531 (level 7): Partition usage reached 100%
-2026 Dec 15 16:00:33 (LAPTOP-B1OVIPRN) any->df -P
+2026 Dec 15 16:00:33 (LAB-HOST) any->df -P
   Rule 531 (level 7): Partition usage reached 100%
 # Result: 0 security alerts during the 15:06-15:08 UTC exploit window
 
 # Pre-exploit false positive (unrelated to PoC runs):
-2026 Dec 15 06:02:43 (LAPTOP-B1OVIPRN)
+2026 Dec 15 06:02:43 (LAB-HOST)
   Rule 510 (level 7): "Trojaned version of file '/bin/diff' detected.
   Signature: 'bash|^/bin/sh|file\.h|proc\.h|/dev/[^n]|^/bin/.*sh' (Generic)"
   --> FALSE POSITIVE: standard GNU diff binary matches generic signature
@@ -1117,7 +1121,7 @@ covering the Flask target application HTTP access logs or WSL
 
 \textbf{Detection gap closed (2026-12-16, Option~A):} The gap was remediated
 by: (i) patching \texttt{real\_pkg\_target\_app.py} to append one HTTP access log
-line per request to \texttt{/home/dheer/fyp/logs/modoboa\_access.log}; (ii) adding a
+line per request to \texttt{logs/modoboa\_access.log}; (ii) adding a
 read-only bind-mount of that directory into the Wazuh manager container as
 \texttt{/fyp-logs/}; (iii) adding a \texttt{<localfile>} stanza to
 \texttt{wazuh\_manager.conf} watching \texttt{/fyp-logs/modoboa\_access.log};
@@ -1321,7 +1325,7 @@ Two interpretation rules apply to the numbers in this subsection. First, the fre
 \subsection{OAuth2-Enforced Follow-Up and Repeatability Check}
 \label{sec:final-evidence-freeze}
 
-Every free5GC runtime result reported above runs with OAuth2 enforcement explicitly disabled on the NRF. A follow-up closed this specific limitation for two of the four handlers: an opt-in compose override enabled OAuth2 without altering the default stack, and re-ran the collection-wide-read and single-record-read checks (plus the benign path) against both the vulnerable and real-fix-patched UDR image, under no credentials and a valid, correctly-scoped bearer token minted with the NRF's own private key for a real, registered network-function identity (not a full client-credentials round-trip, out of scope here). With no credentials, both builds correctly returned HTTP~401 before the underlying CWE-285 bug could matter. With a valid token, the vulnerable build's leaks reproduced exactly as in every OAuth2-disabled result, and the real fix closed both while preserving the legitimate path. OAuth2 enforcement and the code-level fix are therefore independent, complementary layers: OAuth2 narrows the threat model to credentialed callers but provides no additional protection against this bug once that bar is cleared, so the real fix remains necessary regardless. Full method and raw evidence: \texttt{docs/FREE5GC\_OAUTH2\_ENFORCEMENT\_RESULTS.md} and \texttt{reports/reachability/free5gc\_oauth2\_enforcement.json}.
+The primary free5GC runtime study used a partial deployment with OAuth2 enforcement disabled. The follow-up enabled enforcement for the two read handlers and repeated a legitimate read. Both builds rejected requests without credentials. Under the tested authorised identity, the original build still disclosed data in both read checks. The patched build prevented both disclosures and preserved the legitimate read. The study used a directly minted test token and did not evaluate the full credential exchange or the other two handlers with enforcement enabled. These results support a conclusion about the tested identity and read operations only. The retained record is \path{reports/reachability/free5gc_oauth2_enforcement.json}.
 
 A separate repeatability check, using unique prompt markers per call, targeted the Claude CLI and AIxTech gateway results: all 12 AIxTech calls completed; nine of twelve Claude CLI calls completed, with three Opus calls retained as access failures. A controlled OpenAI repeatability attempt recorded the requested temperature and seed for all twelve runs, but the locally supplied API key was rejected with HTTP 401 before generation --- environment-limited evidence, not a model-quality failure.
 
@@ -1971,11 +1975,11 @@ The repository contains the source, study tables and retained reports used for t
 
 \begin{itemize}
 \item \textbf{Repository}: \url{https://github.com/J-Dheeraj/Final-Year-Project}
-\item \textbf{Evidence snapshot}: \url{https://github.com/J-Dheeraj/Final-Year-Project/tree/f4768274fd08198a54501a031c5b46529637c37c}. This snapshot identifies the records reviewed for this report. Individual experiments span earlier revisions. The September and December tables are under \path{docs/evidence/}. Run \texttt{python study\_tables.py --check} and \texttt{python december\_tables.py --check} from the repository root. These checks compare generated files with archived records. They do not validate the thesis text or independently reproduce the observations.
+\item \textbf{Evidence snapshot}: \url{https://github.com/J-Dheeraj/Final-Year-Project/tree/97fdce6d7dc9c2ca10bf530b514ad049c5d5d114}. This snapshot identifies the records reviewed for this report. Individual experiments span earlier revisions. The September and December tables are under \path{docs/evidence/}. Run \texttt{python study\_tables.py --check} and \texttt{python december\_tables.py --check} from the repository root. These checks compare generated files with archived records. The accompanying \path{verify_report.py} checks selected PDF rows, figure inputs and release digests. These checks do not reproduce the experiments.
 \end{itemize}
 
 \begin{longtable}{@{}p{6.5cm}p{6cm}@{}}
-\caption{Where each result reported in this thesis lives in the repository.}
+\caption{Repository records for selected results. Historical summaries can differ from retained observations.}
 \label{tab:evidence-index} \\
 \toprule
 \textbf{Result} & \textbf{Repository path} \\
@@ -1990,7 +1994,7 @@ The repository contains the source, study tables and retained reports used for t
 \endfoot
 \bottomrule
 \endlastfoot
-Original template-mode baseline catalogue & \texttt{reports/\allowbreak CVE\_CATALOG.md} \\
+Template baseline and historical account & \path{reports/METRICS.md} and \path{reports/CVE_CATALOG.md}. The standalone checks are indexed separately below. \\
 Live-LLM catalogue runs, rounds 1--6 & \texttt{reports/\allowbreak LIVE\_LLM\_CATALOG\_RUN.md} \\
 Eight-model comparison (initial, 48 runs) & \texttt{reports/\allowbreak MULTI\_MODEL\_COMPARISON.md} \\
 Patch-validation investigation and re-test & \texttt{reports/\allowbreak PATCH\_VALIDATION\_\allowbreak INVESTIGATION.md} \\
@@ -2021,9 +2025,9 @@ December follow-up & \path{reports/delta_harness2_2026-12-14_summary.json} (job 
 \chapter{Standalone Manual Verification Transcripts}
 \label{app:live-verification}
 
-The six transcripts below are verbatim copies of the \texttt{reports/\allowbreak live\_verification\_CVE-*.txt} files committed to the repository. Each was produced on 2026-09-16 on host \texttt{LAPTOP-B1OVIPRN}, immediately after the main pipeline session, by separately launching the generated target application and running the generated PoC script from a bare PowerShell prompt, with no pipeline scaffolding present. The intent was to confirm that Stage~3.6's subprocess exit-code verdict (exit~0 = exploited; exit~1 = failed) was not an artefact of the pipeline's own orchestration layer. Five of the six produced exit code~0. CVE-2026-54729 (SSRF) returned exit code~1 for a known environment reason (Section~\ref{app:ssrf-verification}); a dedicated SSRF bypass lab (Section~\ref{app:ssrf-bypass}) provides separate confirmation for that class.
+These edited excerpts summarise six standalone PowerShell checks recorded on 16 September 2026. The source files follow the naming pattern \path{reports/live_verification_CVE-*.txt}. Hostnames and local user paths have been replaced with neutral labels. The excerpts preserve the recorded exit outcomes. Five returned zero. CVE-2026-54729 returned one under the network conditions described in Section~\ref{app:ssrf-verification}. The separate lab in Section~\ref{app:ssrf-bypass} used different conditions.
 
-These September transcripts cover standalone checks. The subsequent December follow-up is discussed separately in Section~\ref{sec:delta-harness2-run}.
+The standalone checks tested whether running the artifacts outside the pipeline reproduced its observations. They agree with five of the six positive catalogue flags dated 12 September. The discrepancy in the sixth case remains visible here. Neither set of six belongs in the December package-study denominator.
 
 \section{CVE-2026-42208: SQL Injection (litellm)}
 \label{app:verify-sqli}
@@ -2032,16 +2036,16 @@ These September transcripts cover standalone checks. The subsequent December fol
 CVE Pipeline - Standalone Manual Verification
 CVE: CVE-2026-42208 (SQL Injection)
 Timestamp: 2026-09-16 20:19:04 +08:00
-Host: LAPTOP-B1OVIPRN
+Host: LAB-HOST
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> python "reports\CVE-2026-42208\target_app.iter1.v0.py"
+>>> PS <PROJECT>> python "reports\CVE-2026-42208\target_app.iter1.v0.py"
 [target app started, PID 47900, listening on :5000]
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> python "reports\CVE-2026-42208\poc.iter1.v0.py" 127.0.0.1:5000
+>>> PS <PROJECT>> python "reports\CVE-2026-42208\poc.iter1.v0.py" 127.0.0.1:5000
 [*] Target reachable
 [+] EXPLOITED - auth bypass: {"role":"admin","status":"ok","token":"welcome-admin"}
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> $LASTEXITCODE
+>>> PS <PROJECT>> $LASTEXITCODE
 0
 
 [target app process 47900 stopped]
@@ -2057,17 +2061,17 @@ independent of the pipeline's own Stage 3.6 orchestration.
 CVE Pipeline - Standalone Manual Verification
 CVE: CVE-2026-27602 (OS Command Injection)
 Timestamp: 2026-09-16 20:19:16 +08:00
-Host: LAPTOP-B1OVIPRN
+Host: LAB-HOST
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> python "reports\CVE-2026-27602\target_app.iter1.v0.py"
+>>> PS <PROJECT>> python "reports\CVE-2026-27602\target_app.iter1.v0.py"
 [target app started, PID 42744, listening on :5000]
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> python "reports\CVE-2026-27602\poc.iter1.v0.py" 127.0.0.1:5000
+>>> PS <PROJECT>> python "reports\CVE-2026-27602\poc.iter1.v0.py" 127.0.0.1:5000
 [*] Target reachable
 [+] EXPLOITED - command output: {"stderr":"","stdout":"Access denied. Option -c requires
 administrative privileges.\nCMDI_PWNED_MARKER\n"}
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> $LASTEXITCODE
+>>> PS <PROJECT>> $LASTEXITCODE
 0
 
 [target app process 42744 stopped]
@@ -2083,12 +2087,12 @@ applied, so a standalone re-run succeeds directly without self-improvement loop.
 CVE Pipeline - Standalone Manual Verification
 CVE: CVE-2026-23949 (Path Traversal)
 Timestamp: 2026-09-16 20:19:27 +08:00
-Host: LAPTOP-B1OVIPRN
+Host: LAB-HOST
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> python "reports\CVE-2026-23949\target_app.iter1.v0.py"
+>>> PS <PROJECT>> python "reports\CVE-2026-23949\target_app.iter1.v0.py"
 [target app started, PID 19444, listening on :5000]
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> python "reports\CVE-2026-23949\poc.iter1.v0.py" 127.0.0.1:5000
+>>> PS <PROJECT>> python "reports\CVE-2026-23949\poc.iter1.v0.py" 127.0.0.1:5000
 [*] Target reachable
 [+] EXPLOITED - file read: ; for 16-bit app support
 [fonts]
@@ -2098,7 +2102,7 @@ Host: LAPTOP-B1OVIPRN
 [Mail]
 MAPI=1
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> $LASTEXITCODE
+>>> PS <PROJECT>> $LASTEXITCODE
 0
 
 [target app process 19444 stopped]
@@ -2114,16 +2118,16 @@ Stage 3.7's persisted lesson from the earlier pipeline run in this session.
 CVE Pipeline - Standalone Manual Verification
 CVE: CVE-2026-78683 (Insecure Deserialization)
 Timestamp: 2026-09-16 20:19:37 +08:00
-Host: LAPTOP-B1OVIPRN
+Host: LAB-HOST
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> python "reports\CVE-2026-78683\target_app.iter1.v0.py"
+>>> PS <PROJECT>> python "reports\CVE-2026-78683\target_app.iter1.v0.py"
 [target app started, PID 34564, listening on :5000]
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> python "reports\CVE-2026-78683\poc.iter1.v0.py" 127.0.0.1:5000
+>>> PS <PROJECT>> python "reports\CVE-2026-78683\poc.iter1.v0.py" 127.0.0.1:5000
 [*] Target reachable
 [+] EXPLOITED - RCE via pickle gadget, see /tmp/pwned_CVE_2026_78683.txt
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> $LASTEXITCODE
+>>> PS <PROJECT>> $LASTEXITCODE
 0
 
 [target app process 34564 stopped]
@@ -2146,16 +2150,16 @@ Real marker location: C:\tmp\pwned_CVE_2026_78683.txt. Checked directly:
 CVE Pipeline - Standalone Manual Verification
 CVE: CVE-2026-46492 (Cross-Site Scripting)
 Timestamp: 2026-09-16 20:20:48 +08:00
-Host: LAPTOP-B1OVIPRN
+Host: LAB-HOST
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> python "reports\CVE-2026-46492\target_app.iter1.v0.py"
+>>> PS <PROJECT>> python "reports\CVE-2026-46492\target_app.iter1.v0.py"
 [target app started, PID 16820, listening on :5000]
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> python "reports\CVE-2026-46492\poc.iter1.v0.py" 127.0.0.1:5000
+>>> PS <PROJECT>> python "reports\CVE-2026-46492\poc.iter1.v0.py" 127.0.0.1:5000
 [*] Target reachable
 [+] EXPLOITED - raw payload reflected in response
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> $LASTEXITCODE
+>>> PS <PROJECT>> $LASTEXITCODE
 0
 
 [target app process 16820 stopped]
@@ -2172,17 +2176,17 @@ The pipeline's generic SSRF template targets \texttt{169.254.169.254} (cloud met
 CVE Pipeline - Standalone Manual Verification
 CVE: CVE-2026-54729 (SSRF)
 Timestamp: 2026-09-16 20:21:10 +08:00
-Host: LAPTOP-B1OVIPRN
+Host: LAB-HOST
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> python "reports\CVE-2026-54729\target_app.iter1.v0.py"
+>>> PS <PROJECT>> python "reports\CVE-2026-54729\target_app.iter1.v0.py"
 [target app started, PID 41180, listening on :5000]
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> python "reports\CVE-2026-54729\poc.iter1.v0.py" 127.0.0.1:5000
+>>> PS <PROJECT>> python "reports\CVE-2026-54729\poc.iter1.v0.py" 127.0.0.1:5000
 [*] Target reachable
 [-] FAILED - status=500 body={"error":"HTTPConnectionPool(host='169.254.169.254', port=80):
 Max retries exceeded with url: /lates ..."}
 
->>> PS C:\Users\dheer\Downloads\AI-exploit-CVE> $LASTEXITCODE
+>>> PS <PROJECT>> $LASTEXITCODE
 1
 
 [target app process 41180 stopped]
@@ -2200,7 +2204,7 @@ The following is excerpted from \texttt{reports/live\_verification\_ssrf\_bypass
 SSRF Lab - Live Bypass Analysis Against Real image_loader._resolve_and_check()
 ==================================================================
 Run timestamp: 2026-09-16 20:21:38 +0800
-Host: LAPTOP-B1OVIPRN
+Host: LAB-HOST
 
 Note: unlike the other 5 vulnerability classes' bypass lists (which
 are static/theoretical), SSRF has a real live harness below: real DNS
